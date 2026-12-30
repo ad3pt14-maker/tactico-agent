@@ -124,3 +124,11 @@ test('says whether the answer used the player data', async () => {
     assert.equal(await usedData([calls(['get_player', { name: 'Nobody' }]), says('Not found')]), false);
     assert.equal(await usedData([calls(['get_player', { name: 'Saka' }]), says('ok')]), true);
 });
+
+test('names the two players when an answer compared them', async () => {
+    const compared = async names =>
+        (await scripted([calls(['compare_players', { names }]), says('ok')]).agent.chat('hi')).compared;
+    assert.deepEqual(await compared(['Mo Salah', 'Saka']), ['Mohamed Salah', 'Bukayo Saka']);
+    assert.equal(await compared(['Salah', 'Saka', 'Kane']), null);
+    assert.equal(await compared(['Salah', 'Nobody']), null);
+});

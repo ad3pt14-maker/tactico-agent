@@ -4,7 +4,7 @@ import { createApp } from '../../app.js';
 import { AgentError } from '../../services/openrouter.js';
 
 async function withApp(t, options) {
-    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, usedData: q === 'data' }) }, ...options }).listen(0);
+    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, usedData: q === 'data', compared: null }) }, ...options }).listen(0);
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => server.close());
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -22,7 +22,7 @@ test('answers a question', async t => {
     const { ask } = await withApp(t);
     const res = await ask({ query: ' hi ' });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { response: 'echo hi', source: null });
+    assert.deepEqual(await res.json(), { response: 'echo hi', source: null, compared: null });
 });
 
 test('rejects empty, non-text, oversized and malformed questions', async t => {
@@ -90,4 +90,20 @@ test('describes the data for the landing page', async t => {
     assert.ok(overview.playerCount > 0);
     assert.ok(overview.source.name);
     assert.equal(overview.spotlight.name, 'Lamine Yamal');
+});
+
+test('compares two players for the card', async t => {
+    const { base } = await withApp(t);
+    const get = query => fetch(`${base}/api/compare?${query}`);
+    const good = await get('a=Mo+Salah&b=Saka');
+    assert.equal(good.status, 200);
+    const body = await good.json();
+    assert.deepEqual(body.players.map(p => p.name), ['Mohamed Salah', 'Bukayo Saka']);
+    assert.ok(body.source.name);
+
+    assert.equal((await get('a=Saka')).status, 400);
+    assert.equal((await get('a=Saka&a=Salah&b=Kane')).status, 400);
+    const unknown = await get('a=Saka&b=Nobody');
+    assert.equal(unknown.status, 404);
+    assert.match((await unknown.json()).error, /not in the data/);
 });
