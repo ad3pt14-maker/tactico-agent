@@ -32,11 +32,18 @@ test('gives a shared name to the closest, then best-known, player', () => {
 
 test('pairs xG only when the goals and minutes agree too', () => {
     const record = { minutes: 1000, stats: { goals: 5 } };
-    const fpl = (names, goals, minutes) => ({ names, goals, minutes });
-    const right = fpl(['harry', 'wilson'], 5, 1010);
-    assert.equal(matchExpected(record, 'Harry Wilson', [fpl(['callum', 'wilson'], 5, 1000), right]), right);
-    assert.equal(matchExpected(record, 'Harry Wilson', [fpl(['harry', 'wilson'], 6, 1000)]), null);
-    assert.equal(matchExpected(record, 'Harry Wilson', [fpl(['harry', 'wilson'], 5, 2000)]), null);
+    const expected = (name, goals, minutes, born) => ({ names: name.split(' '), goals, minutes, born });
+    const match = (name, others) => matchExpected(person(name), record, others);
+    const right = expected('harry wilson', 5, 1010);
+    assert.equal(match('Harry Wilson', [expected('callum wilson', 5, 1000), right]), right);
+    assert.equal(match('Harry Wilson', [expected('harry wilson', 6, 1000)]), null);
+    assert.equal(match('Harry Wilson', [expected('harry wilson', 5, 2000)]), null);
+    assert.equal(match('Vitinha', [expected('vitinha', 5, 1060)]), null);
+
+    const respelt = expected('cucho', 5, 1002, '2000');
+    assert.equal(match('Juan Hernández', [respelt]), respelt);
+    assert.equal(match('Juan Hernández', [respelt, expected('someone', 5, 1001, '2000')]), null);
+    assert.equal(match('Juan Hernández', [expected('cucho', 5, 1002, '1999')]), null);
 });
 
 test('joins the sources and keeps every name unique', () => {

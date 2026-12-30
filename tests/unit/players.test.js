@@ -225,10 +225,33 @@ test('compares in a competition both played in, or warns', () => {
     assert.match(seasons.compare(['Ann', 'Cat'], 'Cup').error, /Cat has no figures for Cup/);
 });
 
+test('says how many players a ranking had to leave out', () => {
+    const store = storeOf([
+        { name: 'A', in: { 'League A': [2000, { xg: 5 }] } },
+        { name: 'B', in: { 'League A': [2000, { xg: null }] } },
+        { name: 'C', in: { 'League A': [100, { xg: null }] } }
+    ]);
+    const ranked = store.search({ sort_by: 'xg' });
+    assert.deepEqual(names(ranked), ['A']);
+    assert.match(ranked.note, /1 other player who fits is left out/);
+});
+
+// Sofascore's xG and goals should be close over a whole league.
+test('real data: xG in every big league adds up to about the goals scored', () => {
+    for (const league of ['Premier League', 'LaLiga', 'Serie A', 'Bundesliga', 'Ligue 1']) {
+        const known = recordsIn(`${league} 2025/26`).filter(r => r.stats.xg != null);
+        const sum = stat => known.reduce((total, r) => total + r.stats[stat], 0);
+        assert.ok(known.length >= 450, league);
+        assert.ok(Math.abs(sum('xg') / sum('goals') - 1) < 0.1, league);
+    }
+    assert.equal(realStore.find('Harry Kane', 'Bundesliga 2025/26').player.stats.xg, 26.87);
+});
+
 test('credits only the sources behind the figures', () => {
     const credited = competition => realStore.sourcesFor([competition]).map(s => s.name);
     assert.deepEqual(credited('Euro 2024'), ['StatsBomb']);
-    assert.deepEqual(credited('LaLiga 2025/26'), ['Transfermarkt']);
+    assert.deepEqual(credited('Eredivisie 2025/26'), ['Transfermarkt']);
+    assert.match(credited('LaLiga 2025/26').join(), /Sofascore/);
     assert.equal(credited('Premier League 2025/26').length, 2);
     assert.match(realStore.sourcesFor(['Champions League 2025/26'])[0].covers, /without the final/);
 });

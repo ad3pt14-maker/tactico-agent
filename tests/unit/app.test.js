@@ -88,7 +88,7 @@ test('describes the data for the landing page', async t => {
     const { base } = await withApp(t);
     const overview = await (await fetch(`${base}/api/overview`)).json();
     assert.ok(overview.playerCount > 0);
-    assert.ok(overview.sources.length === 3);
+    assert.ok(overview.sources.length === 4);
     assert.equal(overview.spotlight.name, 'Lamine Yamal');
 });
 
