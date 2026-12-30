@@ -33,6 +33,9 @@ function ageOn(born, today) {
     return today.getFullYear() - year - (hadBirthday ? 0 : 1);
 }
 
+/** A stat's name as people write it: xg_per_90 is "xG per 90". */
+const statLabel = stat => stat.replaceAll('_', ' ').replace(/^x[ga]\b/, x => `x${x[1].toUpperCase()}`);
+
 /**
  * The questions Tactico can answer about a set of players. Each player has one record
  * for every competition they played in, newest first.
@@ -208,15 +211,14 @@ export function createPlayerStore({ sources, competitions, players }, today = ne
             ? allRecords.filter(r => searched.includes(r.competition) && r.stats[sortBy] == null && fits(r)).length
             : 0;
         const minimums = [...new Set(searched.map(name => enough.get(name)))].filter(Boolean);
-        const notes = [
-            minimums.length && `Only players with at least ${minimums.join(' or ')} minutes in the competition are ranked.`,
-            unranked === 1 && `1 other player who fits is left out because the data has no ${sortBy} for them.`,
-            unranked > 1 && `${unranked} other players who fit are left out because the data has no ${sortBy} for them.`
-        ].filter(Boolean);
+        const who = unranked === 1 ? '1 player who fits is' : `${unranked} players who fit are`;
         return {
             total_found: found.length,
             searched: describe(searched),
-            ...(notes.length && { note: notes.join(' ') }),
+            ...(minimums.length && {
+                note: `Only players with at least ${minimums.join(' or ')} minutes in the competition are ranked.`
+            }),
+            ...(unranked && { left_out: `${who} left out because the data has no ${statLabel(sortBy)} for them.` }),
             players: found.slice(0, shown)
         };
     }

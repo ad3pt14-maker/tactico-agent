@@ -426,6 +426,7 @@ body {
     color: var(--accent);
 }
 
+.answer-note,
 .answer-source {
     margin-top: 0.6rem;
     font-size: 0.8rem;

@@ -4,7 +4,7 @@ import { createApp } from '../../app.js';
 import { AgentError } from '../../services/openrouter.js';
 
 async function withApp(t, options) {
-    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, sources: q === 'data' ? [{ name: 'Data' }] : [], compared: null }) }, ...options }).listen(0);
+    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, sources: q === 'data' ? [{ name: 'Data' }] : [], compared: null, notes: [] }) }, ...options }).listen(0);
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => server.close());
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -22,7 +22,7 @@ test('answers a question', async t => {
     const { ask } = await withApp(t);
     const res = await ask({ query: ' hi ' });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { response: 'echo hi', sources: [], compared: null });
+    assert.deepEqual(await res.json(), { response: 'echo hi', sources: [], compared: null, notes: [] });
 });
 
 test('rejects empty, non-text, oversized and malformed questions', async t => {

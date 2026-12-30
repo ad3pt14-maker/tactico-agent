@@ -31,19 +31,27 @@ test('gives a shared name to the closest, then best-known, player', () => {
 });
 
 test('pairs xG only when the goals and minutes agree too', () => {
-    const record = { minutes: 1000, stats: { goals: 5 } };
-    const expected = (name, goals, minutes, born) => ({ names: name.split(' '), goals, minutes, born });
+    const record = { club: 'LOSC Lille', minutes: 1000, stats: { goals: 5 } };
+    const expected = (name, goals, minutes, club) => ({ names: name.split(' '), goals, minutes, club });
     const match = (name, others) => matchExpected(person(name), record, others);
     const right = expected('harry wilson', 5, 1010);
     assert.equal(match('Harry Wilson', [expected('callum wilson', 5, 1000), right]), right);
     assert.equal(match('Harry Wilson', [expected('harry wilson', 6, 1000)]), null);
     assert.equal(match('Harry Wilson', [expected('harry wilson', 5, 2000)]), null);
     assert.equal(match('Vitinha', [expected('vitinha', 5, 1060)]), null);
+});
 
-    const respelt = expected('cucho', 5, 1002, '2000');
-    assert.equal(match('Juan Hernández', [respelt]), respelt);
-    assert.equal(match('Juan Hernández', [respelt, expected('someone', 5, 1001, '2000')]), null);
-    assert.equal(match('Juan Hernández', [expected('cucho', 5, 1002, '1999')]), null);
+test('uses the club to pair xG when the name or the goals are less certain', () => {
+    const record = { club: 'Olympique Lyon', minutes: 1000, stats: { goals: 5 } };
+    const expected = (name, goals, minutes, club) => ({ names: name.split(' '), goals, minutes, club });
+    const match = (name, others) => matchExpected(person(name), record, others);
+    const lyon = expected('vitinha', 5, 1015, 'Olympique Lyonnais');
+    assert.equal(match('Vitinha', [expected('vitinha', 5, 1000, 'Olympique de Marseille'), lyon]), lyon);
+    const otherGoals = expected('harry wilson', 4, 1005, 'Olympique Lyonnais');
+    assert.equal(match('Harry Wilson', [otherGoals]), otherGoals);
+    assert.equal(match('Harry Wilson', [expected('harry wilson', 4, 1005, 'Paris FC')]), null);
+    assert.equal(match('Harry Wilson', [expected('harry wilson', 4, 1050, 'Olympique Lyonnais')]), null);
+    assert.equal(match('Harry Wilson', [expected('someone else', 5, 1000, 'Olympique Lyonnais')]), null);
 });
 
 test('joins the sources and keeps every name unique', () => {

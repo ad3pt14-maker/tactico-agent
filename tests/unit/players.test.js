@@ -233,7 +233,7 @@ test('says how many players a ranking had to leave out', () => {
     ]);
     const ranked = store.search({ sort_by: 'xg' });
     assert.deepEqual(names(ranked), ['A']);
-    assert.match(ranked.note, /1 other player who fits is left out/);
+    assert.match(ranked.left_out, /^1 player who fits is left out because the data has no /);
 });
 
 // Sofascore's xG and goals should be close over a whole league.
