@@ -35,4 +35,4 @@ npm test
 | `services/players.js` | Name matching, filters and comparisons |
 | `data/players.json` | The players and where their numbers come from |
 | `index.js` | Tactico in the terminal: `node index.js "compare Salah and Saka"` |
-| `docs/` | The web page, also served by GitHub Pages |
+| `docs/` | The web pages, also served by GitHub Pages. `compare.html` is the shareable comparison card |

@@ -66,24 +66,27 @@ export function createAgent({
             { role: 'user', content: query }
         ];
         let usedData = false;
+        let compared = null;
         for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
             const allowTools = round < MAX_TOOL_ROUNDS;
             const message = await complete(model, messages, deadline, allowTools);
             if (!allowTools || !message.tool_calls?.length) {
                 if (!message.content?.trim()) throw new Error('empty answer');
-                return { text: message.content.trim(), usedData };
+                return { text: message.content.trim(), usedData, compared };
             }
             messages.push(message);
             for (const call of message.tool_calls) {
                 const result = runTool(call.function?.name, call.function?.arguments);
                 if (!result.error) usedData = true;
+                // Two players compared: the page can link to their card.
+                if (result.leaders && result.players.length === 2) compared = result.players.map(p => p.name);
                 messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
             }
         }
     }
 
     return {
-        /** Answers with { text, usedData }, moving to the next model whenever one fails. */
+        /** Answers with { text, usedData, compared }, moving to the next model whenever one fails. */
         async chat(query) {
             const deadline = Date.now() + totalTimeoutMs;
             for (const model of await getModels()) {

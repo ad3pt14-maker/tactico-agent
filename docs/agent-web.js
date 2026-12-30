@@ -36,7 +36,7 @@ class TacticoAgent {
         if (!response.ok || typeof data.response !== 'string') {
             return `⚠️ ${escapeHtml(data.error || 'Something went wrong. Please try again.')}`;
         }
-        return this.formatResponse(data.response) + this.formatSource(data.source);
+        return this.formatResponse(data.response) + this.formatCardLink(data.compared) + this.formatSource(data.source);
     }
 
     formatResponse(text) {
@@ -46,6 +46,13 @@ class TacticoAgent {
             .replace(/(^|[^*])\*([^*\s][^*\n]*?)\*/g, '$1<em>$2</em>')
             .replace(/\n/g, '<br>');
         return `<strong>🤖 AI ANALYSIS</strong><br>${html}`;
+    }
+
+    formatCardLink(compared) {
+        if (!compared) return '';
+        const [a, b] = compared;
+        const link = `compare.html?${new URLSearchParams({ a, b })}`;
+        return `<br><a class="answer-card-link" href="${escapeHtml(link)}">See the comparison card</a>`;
     }
 
     /** Where the figures came from, stated by the server rather than the AI. */

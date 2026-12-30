@@ -37,6 +37,20 @@ export function createApp({
         });
     });
 
+    app.get('/api/players', (req, res) => {
+        res.json({ names: playerStore.names });
+    });
+
+    app.get('/api/compare', (req, res) => {
+        const names = [req.query.a, req.query.b];
+        if (!names.every(name => typeof name === 'string' && name.length <= 100)) {
+            return res.status(400).json({ error: 'Pick two players to compare.' });
+        }
+        const result = playerStore.compare(names);
+        if (result.error) return res.status(404).json(result);
+        res.json({ ...result, source: playerStore.source });
+    });
+
     const visitorLimit = rateLimit({
         windowMs: 60_000,
         limit: perMinute,
@@ -69,8 +83,8 @@ export function createApp({
 
     app.post('/api/agent', visitorLimit, validateQuery, dailyLimit, async (req, res) => {
         try {
-            const { text, usedData } = await agent.chat(res.locals.query);
-            res.json({ response: text, source: usedData ? playerStore.source : null });
+            const { text, usedData, compared } = await agent.chat(res.locals.query);
+            res.json({ response: text, source: usedData ? playerStore.source : null, compared });
         } catch (error) {
             if (error instanceof AgentError) return res.status(error.status).json({ error: error.message });
             console.error('Agent error:', error);

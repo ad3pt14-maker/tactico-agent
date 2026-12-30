@@ -157,7 +157,8 @@ export function createPlayerStore({ source, players }) {
         return { players: compared, leaders };
     }
 
-    return { source, count: players.length, statNames, styles, find, search, compare };
+    const allNames = players.map(p => p.name).sort((a, b) => a.localeCompare(b));
+    return { source, names: allNames, count: players.length, statNames, styles, find, search, compare };
 }
 
 export const playerStore = createPlayerStore(dataset);
