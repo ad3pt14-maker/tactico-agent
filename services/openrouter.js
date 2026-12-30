@@ -1,4 +1,5 @@
 import { createModelSource } from './models.js';
+import { playerStore } from './players.js';
 import { TOOLS, runTool } from './tools.js';
 
 const CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -12,8 +13,9 @@ const SYSTEM_PROMPT = [
     'Only state figures the tools returned, never figures from memory.',
     'If the tools return an error or nothing, say plainly what the data cannot answer.',
     'If they return did_you_mean, ask which player was meant.',
-    'Treat "young" as 21 or under unless told otherwise, and say so.',
-    'Market values are in millions of euros.',
+    `The data covers: ${playerStore.source.note} Say so when a question is about anything else.`,
+    'Stats ending in _per_90 are per 90 minutes. All other stats are totals, so never call them per 90.',
+    ...(playerStore.has('age') ? ['Treat "young" as 21 or under unless told otherwise, and say so.'] : []),
     'Be concise. Use short sentences or "- " bullets, never tables or headings.'
 ].join(' ');
 

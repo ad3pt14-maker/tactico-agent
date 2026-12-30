@@ -55,5 +55,6 @@ test('shows the same spotlight figures as the data', async ({ page, request }) =
     await expect(page.locator('#spotlight-name')).toHaveText(spotlight.name);
     await expect(page.locator('#spotlight-xg')).toHaveText(String(spotlight.stats.xg_per_90));
     await expect(page.locator('#player-count')).toHaveText(playerCount.toLocaleString('en-US'));
-    await expect(page.locator('#sample-badge')).toBeVisible({ visible: !!source.sample });
+    await expect(page.locator('#source-logo')).toHaveAttribute('alt', source.name);
+    await expect(page.locator('#source-logo')).toBeVisible();
 });

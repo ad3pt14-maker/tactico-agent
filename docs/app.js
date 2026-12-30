@@ -8,11 +8,18 @@ async function loadOverview() {
 
         show('player-count', playerCount.toLocaleString());
         show('data-source', `${source.name}. ${source.note}`);
-        if (source.sample) document.getElementById('sample-badge').hidden = false;
+        if (source.logo) {
+            const logo = document.getElementById('source-logo');
+            logo.src = source.logo;
+            logo.alt = source.name;
+            const link = document.getElementById('source-link');
+            link.href = source.url;
+            link.hidden = false;
+        }
 
         if (spotlight) {
             show('spotlight-name', spotlight.name);
-            const facts = [spotlight.nationality, spotlight.age && `${spotlight.age} yo`, spotlight.club].filter(Boolean);
+            const facts = [spotlight.team, spotlight.position, spotlight.tournament].filter(Boolean);
             document.getElementById('spotlight-meta').replaceChildren(...facts.map(fact => {
                 const pill = document.createElement('span');
                 pill.className = 'pill';

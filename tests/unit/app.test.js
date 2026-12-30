@@ -95,14 +95,14 @@ test('describes the data for the landing page', async t => {
 test('compares two players for the card', async t => {
     const { base } = await withApp(t);
     const get = query => fetch(`${base}/api/compare?${query}`);
-    const good = await get('a=Mo+Salah&b=Saka');
+    const good = await get('a=Yamal&b=Saka');
     assert.equal(good.status, 200);
     const body = await good.json();
-    assert.deepEqual(body.players.map(p => p.name), ['Mohamed Salah', 'Bukayo Saka']);
+    assert.deepEqual(body.players.map(p => p.name), ['Lamine Yamal', 'Bukayo Saka']);
     assert.ok(body.source.name);
 
     assert.equal((await get('a=Saka')).status, 400);
-    assert.equal((await get('a=Saka&a=Salah&b=Kane')).status, 400);
+    assert.equal((await get('a=Saka&a=Yamal&b=Kane')).status, 400);
     const unknown = await get('a=Saka&b=Nobody');
     assert.equal(unknown.status, 404);
     assert.match((await unknown.json()).error, /not in the data/);

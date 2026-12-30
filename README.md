@@ -1,8 +1,10 @@
 # Tactico
 
-Tactico answers football scouting questions in plain English, such as "Compare Salah and Saka".
+Tactico answers football scouting questions in plain English, such as "Compare Yamal and Saka".
 
-The player data is currently a small made-up sample, so don't rely on the numbers.
+The numbers are totals from Euro 2024 and Copa América 2024, worked out from [StatsBomb's open data](https://github.com/statsbomb/open-data).
+
+**Non-commercial only.** StatsBomb's [licence](https://github.com/statsbomb/open-data/blob/master/LICENSE.pdf) doesn't allow commercial use and requires their logo wherever the analysis is published. Change the data source before making money from Tactico.
 
 ## Run it
 
@@ -12,6 +14,12 @@ You need Node 22 and a free [OpenRouter key](https://openrouter.ai/keys).
 npm install
 cp .env.example .env   # then add your key
 npm start              # http://localhost:3000
+```
+
+## Update the data
+
+```sh
+npm run import-data   # rebuilds data/players.json
 ```
 
 ## Test it
@@ -34,5 +42,6 @@ npm test
 | `services/tools.js` | The player lookups the AI can make |
 | `services/players.js` | Name matching, filters and comparisons |
 | `data/players.json` | The players and where their numbers come from |
-| `index.js` | Tactico in the terminal: `node index.js "compare Salah and Saka"` |
+| `scripts/import-statsbomb.js` | Works out each player's totals from the match events |
+| `index.js` | Tactico in the terminal: `node index.js "compare Yamal and Saka"` |
 | `docs/` | The web pages, also served by GitHub Pages. `compare.html` is the shareable comparison card |
