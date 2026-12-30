@@ -1,32 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const PORT = 3100;
+
 export default defineConfig({
-    testDir: './tests',
-    /* Run tests in files in parallel */
+    testDir: './tests/e2e',
     fullyParallel: true,
-    /* Fail the build on CI if you accidentally left test.only in the source code. */
     forbidOnly: !!process.env.CI,
-    /* Retry on CI only */
-    retries: process.env.CI ? 2 : 0,
-    /* Opt out of parallel tests on CI. */
-    workers: process.env.CI ? 1 : undefined,
-    /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-    reporter: 'html',
-
-    /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+    retries: process.env.CI ? 1 : 0,
+    reporter: process.env.CI ? 'line' : 'list',
     use: {
-        /* Base URL to use in actions like `await page.goto('/')`. */
-        // baseURL: 'http://127.0.0.1:3000',
-
-        /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-        trace: 'on-first-retry',
+        baseURL: `http://localhost:${PORT}`,
+        trace: 'on-first-retry'
     },
-
-    /* Configure projects for major browsers */
-    projects: [
-        {
-            name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
-        },
-    ],
+    // The real web app with a scripted AI, so tests need no API key.
+    webServer: {
+        command: 'node tests/e2e/server.js',
+        env: { PORT: String(PORT) },
+        url: `http://localhost:${PORT}/api/health`,
+        reuseExistingServer: false
+    },
+    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

@@ -1,62 +1,51 @@
 /**
- * Tactico AI - Browser Agent Logic (AI-Powered)
- * Sends natural language queries to the Backend and displays the response.
+ * Tactico AI - browser side of the chat.
+ * Sends questions to the server and turns the answers into safe HTML.
  */
 
-// API base URL configuration
-// - localhost/Render: use relative URL (same origin)
-// - GitHub Pages: use Render deployment
-const API_BASE_URL = window.location.hostname.includes('github.io')
+// GitHub Pages only hosts the page, so it calls the server on Render.
+const API_BASE_URL = window.location.hostname.endsWith('github.io')
     ? 'https://tactico-agent.onrender.com'
     : '';
 
+function escapeHtml(text) {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 class TacticoAgent {
-    constructor() {
-        this.name = "Tactico Scout (AI)";
-    }
-
-    // The "Loop": Input -> API -> Output
+    /** Resolves to HTML that is safe to insert into the page. */
     async process(query) {
-        console.log(`\n🤖 TACTICO THINKING (AI): "${query}"`);
-
+        let response;
         try {
-            const response = await fetch(`${API_BASE_URL}/api/agent`, {
+            response = await fetch(`${API_BASE_URL}/api/agent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: query })
+                body: JSON.stringify({ query })
             });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                return `⚠️ Server Error: ${errorData.error || response.statusText}`;
-            }
-
-            const data = await response.json();
-
-            // Format the AI response (Gemini returns markdown, we can render it simply)
-            // Replace newlines with <br> for basic HTML display
-            return this.formatResponse(data.response);
-
         } catch (error) {
-            console.error("Agent Error:", error);
-            return "❌ Connection Failed. Is the server running?";
+            console.error('Agent error:', error);
+            return "⚠️ Couldn't reach Tactico. Check your connection and try again.";
         }
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || typeof data.response !== 'string') {
+            return `⚠️ ${escapeHtml(data.error || 'Something went wrong. Please try again.')}`;
+        }
+        return this.formatResponse(data.response);
     }
 
     formatResponse(text) {
-        // Simple Markdown-ish to HTML converter
-        let html = text
-            .replace(/\n/g, "<br>")
-            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>") // Bold
-            .replace(/\*(.*?)\*/g, "<em>$1</em>");           // Italic
-
-        return `
-            <strong>🤖 AI ANALYSIS</strong><br>
-            ----------------------------------------<br>
-            ${html}
-        `;
+        const html = escapeHtml(text)
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^*\s][^*\n]*?)\*/g, '$1<em>$2</em>')
+            .replace(/\n/g, '<br>');
+        return `<strong>🤖 AI ANALYSIS</strong><br>${html}`;
     }
 }
 
-// Expose to global scope for app.js
 window.TacticoAgent = TacticoAgent;

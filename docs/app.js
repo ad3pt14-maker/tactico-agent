@@ -40,51 +40,46 @@ const inputField = document.getElementById('agent-input');
 const outputDiv = document.getElementById('chat-output');
 const sendBtn = document.getElementById('send-btn');
 
-function handleSend() {
-    const query = inputField.value;
-    if (!query) return;
+const agent = new TacticoAgent();
+let waiting = false;
 
-    // 1. Display User Message
-    addMessage(query, 'user');
+async function handleSend() {
+    const query = inputField.value.trim();
+    if (!query || waiting) return;
+
+    waiting = true;
+    sendBtn.disabled = true;
     inputField.value = '';
+    addMessage(query, 'user');
+    const reply = addMessage('Thinking…', 'agent');
 
-    // 2. Simulate Processing Delay (Thinking...)
-    setTimeout(() => {
-        processDemoQuery(query);
-    }, 800);
+    reply.innerHTML = await agent.process(query); // process() returns escaped HTML
+    outputDiv.scrollTop = outputDiv.scrollHeight;
+    waiting = false;
+    sendBtn.disabled = false;
 }
 
-// Quick Prompt Handler (called from HTML onclick)
+// Quick prompt handler (called from the HTML onclick)
 function sendQuick(text) {
+    if (waiting) return;
     inputField.value = text;
     handleSend();
 }
 
-inputField.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSend(); });
+inputField.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSend(); });
 sendBtn.addEventListener('click', handleSend);
 
+/** Adds a plain-text message and returns its bubble. */
 function addMessage(text, type) {
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('message', type);
 
-    // Create inner bubble
     const bubble = document.createElement('div');
     bubble.classList.add('bubble');
-    // Allow HTML for bolding stats
-    bubble.innerHTML = text.replace(/\n/g, '<br>');
+    bubble.textContent = text;
 
     msgDiv.appendChild(bubble);
     outputDiv.appendChild(msgDiv);
     outputDiv.scrollTop = outputDiv.scrollHeight;
-}
-
-// Initialize the Agent
-const agent = new TacticoAgent();
-
-async function processDemoQuery(input) {
-    // Use the optimized Agent Class logic
-    const response = await agent.process(input);
-
-    // The agent now returns formatted HTML, so we pass 'agent' type to style it
-    addMessage(response, 'agent');
+    return bubble;
 }
