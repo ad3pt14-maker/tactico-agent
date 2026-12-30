@@ -1,231 +1,98 @@
-import { searchPlayerByName, searchPlayersByTags } from "./mock_database.js";
+import { createModelSource } from './models.js';
+import { TOOLS, runTool } from './tools.js';
 
-// Free models on OpenRouter that support tool calling
-const FREE_MODELS = [
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "qwen/qwen3-4b:free",
-    "mistralai/mistral-small-3.1-24b-instruct:free",
-    "google/gemma-3-27b-it:free",
-    "nvidia/nemotron-nano-9b-v2:free"
-];
+const CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const MAX_TOOL_ROUNDS = 4;
+const CALL_TIMEOUT_MS = 20_000;
+const TOTAL_TIMEOUT_MS = 60_000;
 
-const TOOLS = [
-    {
-        type: "function",
-        function: {
-            name: "get_player_stats",
-            description: "Get detailed stats, market value, and contract info for a specific football player.",
-            parameters: {
-                type: "object",
-                properties: {
-                    name: { type: "string", description: "The name of the player (e.g., 'Lamine Yamal', 'Haaland')" }
-                },
-                required: ["name"]
-            }
-        }
-    },
-    {
-        type: "function",
-        function: {
-            name: "scout_players",
-            description: "Find players matching specific criteria or tags.",
-            parameters: {
-                type: "object",
-                properties: {
-                    tags: { type: "string", description: "Comma-separated list of tags, positions, or attributes (e.g., 'striker, fast', 'wonderkid, real madrid')" }
-                },
-                required: ["tags"]
-            }
-        }
-    }
-];
+const SYSTEM_PROMPT = [
+    'You are Tactico, a football scouting assistant.',
+    'Use the tools for every fact about a player. To compare players, look up each one.',
+    'Only state figures the tools returned. If they have no answer, say so plainly.',
+    'Be concise.'
+].join(' ');
 
-// Custom error for rate limiting
-class RateLimitError extends Error {
-    constructor(model, message) {
+/** An error whose message is safe to show to visitors. */
+export class AgentError extends Error {
+    constructor(message, status = 503) {
         super(message);
-        this.name = "RateLimitError";
-        this.model = model;
+        this.name = 'AgentError';
+        this.status = status;
     }
 }
 
-class OpenRouterService {
-    constructor() {
-        if (!process.env.OPENROUTER_API_KEY) {
-            throw new Error("OPENROUTER_API_KEY is not set in environment variables.");
-        }
-        this.apiKey = process.env.OPENROUTER_API_KEY;
-        this.baseUrl = "https://openrouter.ai/api/v1/chat/completions";
-        this.currentModelIndex = 0;
-        this.model = FREE_MODELS[this.currentModelIndex];
-    }
+export function createAgent({
+    apiKey,
+    fetchImpl = fetch,
+    getModels = createModelSource({ fetchImpl }),
+    totalTimeoutMs = TOTAL_TIMEOUT_MS
+}) {
+    if (!apiKey) throw new Error('OPENROUTER_API_KEY is not set.');
 
-    // Check if error is retriable (rate limit or temporary)
-    isRetriableError(status) {
-        return status === 429 || status === 503 || status === 502;
-    }
-
-    // Switch to the next available model
-    switchToNextModel() {
-        this.currentModelIndex++;
-        if (this.currentModelIndex >= FREE_MODELS.length) {
-            this.currentModelIndex = 0; // Reset for next request
-            return false; // No more models to try
-        }
-        this.model = FREE_MODELS[this.currentModelIndex];
-        console.log(`   > Switching to backup model: ${this.model}`);
-        return true;
-    }
-
-    // Reset model index (call after successful response)
-    resetModelIndex() {
-        this.currentModelIndex = 0;
-        this.model = FREE_MODELS[0];
-    }
-
-    // Main chat method with automatic fallback
-    async chat(userQuery) {
-        const startingIndex = this.currentModelIndex;
-        let lastError = null;
-
-        // Try each model until one works
-        do {
-            try {
-                const result = await this._chatSingleAttempt(userQuery);
-                // Success - reset to first model for next request
-                this.resetModelIndex();
-                return result;
-            } catch (error) {
-                lastError = error;
-
-                if (error instanceof RateLimitError) {
-                    console.log(`   > Model ${error.model} rate limited, trying next...`);
-
-                    if (!this.switchToNextModel()) {
-                        // All models exhausted
-                        break;
-                    }
-
-                    // Small delay before retry
-                    await new Promise(r => setTimeout(r, 500));
-                } else {
-                    // Non-retriable error, give up
-                    console.error("OpenRouter Error:", error);
-                    return "❌ I'm having trouble connecting to OpenRouter. Please check the server logs.";
-                }
-            }
-        } while (this.currentModelIndex !== startingIndex);
-
-        // All models exhausted
-        console.error("All models rate limited:", lastError);
-        this.resetModelIndex();
-        return "❌ All AI models are currently rate limited. Please try again in a minute.";
-    }
-
-    // Single attempt to chat with the current model
-    async _chatSingleAttempt(userQuery) {
-        console.log(`\n🤖 OPENROUTER: Processing "${userQuery}" with ${this.model}...`);
-
-        // 1. Send query to OpenRouter
-        const response = await fetch(this.baseUrl, {
-            method: "POST",
+    async function complete(model, messages, deadline, allowTools) {
+        const res = await fetchImpl(CHAT_URL, {
+            method: 'POST',
             headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${this.apiKey}`,
-                "HTTP-Referer": "http://localhost:3000",
-                "X-Title": "Tactico AI"
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${apiKey}`,
+                'X-Title': 'Tactico AI'
             },
-            body: JSON.stringify({
-                model: this.model,
-                messages: [
-                    {
-                        role: "system",
-                        content: "You are Tactico, an AI football scouting assistant. Use the provided tools to look up player stats or find players matching criteria. Be concise and helpful."
-                    },
-                    { role: "user", content: userQuery }
-                ],
-                tools: TOOLS,
-                tool_choice: "auto"
-            })
+            // On the last round the tools stay declared but can't be called, so the model has to answer.
+            body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: allowTools ? 'auto' : 'none' }),
+            signal: AbortSignal.timeout(Math.max(1, Math.min(CALL_TIMEOUT_MS, deadline - Date.now())))
         });
 
-        if (!response.ok) {
-            const errorText = await response.text();
-            if (this.isRetriableError(response.status)) {
-                throw new RateLimitError(this.model, errorText);
-            }
-            throw new Error(`OpenRouter API error: ${response.status} - ${errorText}`);
+        if (res.status === 401) {
+            console.error('OpenRouter rejected the API key.');
+            throw new AgentError('The AI service is not set up correctly. Please try again later.');
         }
+        if (!res.ok) throw new Error(`status ${res.status}: ${(await res.text()).slice(0, 200)}`);
 
-        const data = await response.json();
-        const message = data.choices[0].message;
+        // OpenRouter can also report a provider failure inside a 200 response.
+        const data = await res.json();
+        const message = data.choices?.[0]?.message;
+        if (!message) throw new Error(data.error?.message ?? 'no message in the response');
+        return message;
+    }
 
-        // 2. Check if model wants to call a tool
-        if (message.tool_calls && message.tool_calls.length > 0) {
-            const call = message.tool_calls[0];
-            const funcName = call.function.name;
-            const args = JSON.parse(call.function.arguments);
-
-            console.log(`   > Tool Call: ${funcName}(${JSON.stringify(args)})`);
-
-            let toolResult = null;
-
-            if (funcName === "get_player_stats") {
-                toolResult = searchPlayerByName(args.name);
-            } else if (funcName === "scout_players") {
-                toolResult = searchPlayersByTags(args.tags);
-                if (Array.isArray(toolResult)) toolResult = toolResult.slice(0, 5);
+    async function answerWith(model, query, deadline) {
+        const messages = [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: query }
+        ];
+        for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+            const allowTools = round < MAX_TOOL_ROUNDS;
+            const message = await complete(model, messages, deadline, allowTools);
+            if (!allowTools || !message.tool_calls?.length) {
+                if (!message.content?.trim()) throw new Error('empty answer');
+                return message.content.trim();
             }
-
-            console.log(`   > Tool Result: Found ${Array.isArray(toolResult) ? toolResult.length + ' items' : (toolResult ? '1 item' : '0 items')}`);
-
-            // 3. Send tool result back to model
-            const response2 = await fetch(this.baseUrl, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${this.apiKey}`,
-                    "HTTP-Referer": "http://localhost:3000",
-                    "X-Title": "Tactico AI"
-                },
-                body: JSON.stringify({
-                    model: this.model,
-                    messages: [
-                        {
-                            role: "system",
-                            content: "You are Tactico, an AI football scouting assistant. Present the data clearly and concisely."
-                        },
-                        { role: "user", content: userQuery },
-                        message,
-                        {
-                            role: "tool",
-                            tool_call_id: call.id,
-                            content: JSON.stringify(toolResult)
-                        }
-                    ]
-                })
-            });
-
-            if (!response2.ok) {
-                const errorText = await response2.text();
-                if (this.isRetriableError(response2.status)) {
-                    throw new RateLimitError(this.model, errorText);
-                }
-                throw new Error(`OpenRouter API error: ${response2.status} - ${errorText}`);
+            messages.push(message);
+            for (const call of message.tool_calls) {
+                messages.push({
+                    role: 'tool',
+                    tool_call_id: call.id,
+                    content: JSON.stringify(runTool(call.function?.name, call.function?.arguments))
+                });
             }
-
-            const data2 = await response2.json();
-            return data2.choices[0].message.content;
-
-        } else {
-            // No tool needed
-            return message.content;
         }
     }
+
+    return {
+        /** Answers a question, moving to the next model whenever one fails. */
+        async chat(query) {
+            const deadline = Date.now() + totalTimeoutMs;
+            for (const model of await getModels()) {
+                if (Date.now() >= deadline) break;
+                try {
+                    return await answerWith(model, query, deadline);
+                } catch (error) {
+                    if (error instanceof AgentError) throw error;
+                    console.warn(`Model ${model} failed: ${error.message}`);
+                }
+            }
+            throw new AgentError('The AI is busy right now. Please try again in a minute.');
+        }
+    };
 }
-
-export const openRouterService = new OpenRouterService();
-
-process.on('unhandledRejection', (reason, promise) => {
-    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-});
