@@ -15,7 +15,7 @@ const SYSTEM_PROMPT = [
     'If they return did_you_mean, ask which player was meant.',
     `The data covers only: ${playerStore.coverage}. Say so when a question is about anything else.`,
     'Say which competition and season the figures are from, and never add figures from different competitions together.',
-    'Market values are in millions of euros as of June 2026. xG and xA exist only where the tools return them.',
+    'Market values are in millions of euros as of June 2026. xG and xA exist only where the tools return them, and pass on any note about players left out.',
     'Stats ending in _per_90 are per 90 minutes. All other stats are totals, so never call them per 90.',
     ...(playerStore.has('age') ? ['Treat "young" as 21 or under unless told otherwise, and say so.'] : []),
     'Be concise. Use short sentences or "- " bullets, never tables or headings.'

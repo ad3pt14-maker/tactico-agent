@@ -200,14 +200,23 @@ export function createPlayerStore({ sources, competitions, players }, today = ne
         // A substitute with a few good games shouldn't top a ranking.
         const rank = sortBy && !filters.min_minutes;
         const enough = new Map(competitions.map(c => [c.name, rank ? c.ranking_minutes ?? 0 : 0]));
-        const found = pool.filter(r => tests.every(passes => passes(r)) && r.minutes >= enough.get(r.competition));
+        const fits = r => tests.every(passes => passes(r)) && r.minutes >= enough.get(r.competition);
+        const found = pool.filter(fits);
         if (sortBy) found.sort((a, b) => b.stats[sortBy] - a.stats[sortBy]);
         const shown = Math.min(Math.max(Math.trunc(limit ?? 5), 1), MAX_RESULTS);
+        const unranked = sortBy
+            ? allRecords.filter(r => searched.includes(r.competition) && r.stats[sortBy] == null && fits(r)).length
+            : 0;
         const minimums = [...new Set(searched.map(name => enough.get(name)))].filter(Boolean);
+        const notes = [
+            minimums.length && `Only players with at least ${minimums.join(' or ')} minutes in the competition are ranked.`,
+            unranked === 1 && `1 other player who fits is left out because the data has no ${sortBy} for them.`,
+            unranked > 1 && `${unranked} other players who fit are left out because the data has no ${sortBy} for them.`
+        ].filter(Boolean);
         return {
             total_found: found.length,
             searched: describe(searched),
-            ...(minimums.length && { note: `Only players with at least ${minimums.join(' or ')} minutes in the competition are ranked.` }),
+            ...(notes.length && { note: notes.join(' ') }),
             players: found.slice(0, shown)
         };
     }

@@ -6,6 +6,8 @@
  * https://github.com/dcaribou/transfermarkt-datasets
  * Expected goals and assists for the Premier League come from FPL Core Insights:
  * https://github.com/olbauday/FPL-Core-Insights
+ * Sofascore's expected goals, expected assists and dribbles for four more leagues come from a public copy:
+ * https://github.com/m-mahadi/top5-football-dataset
  */
 import { readFileSync, writeFileSync } from 'fs';
 import { Readable } from 'stream';
@@ -16,24 +18,26 @@ import { normalise } from '../services/names.js';
 
 const TRANSFERMARKT_URL = 'https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data';
 const FPL_URL = 'https://raw.githubusercontent.com/olbauday/FPL-Core-Insights/HEAD/data/2025-2026';
+const SOFASCORE_URL = 'https://raw.githubusercontent.com/m-mahadi/top5-football-dataset/HEAD/data/master/player_seasons.csv';
 const SEASON = '2025';
 const MIN_MINUTES_FOR_RATES = 90;
 
 const SOURCES = {
     transfermarkt: { name: 'Transfermarkt', url: 'https://github.com/dcaribou/transfermarkt-datasets' },
     fpl: { name: 'FPL Core Insights (xG and xA)', url: 'https://github.com/olbauday/FPL-Core-Insights' },
+    sofascore: { name: 'Sofascore (xG, xA and dribbles)', url: 'https://github.com/m-mahadi/top5-football-dataset' },
     statsbomb: { name: 'StatsBomb', url: 'https://github.com/statsbomb/open-data', logo: 'statsbomb-logo.png' }
 };
 // Newest and most useful first: comparisons use the first competition both players share.
 // ranking_minutes keeps players with a few good games off the top of rankings.
 const league = (id, name, sources = ['transfermarkt']) => ({ id, name: `${name} 2025/26`, league: true, ranking_minutes: 900, sources });
-const PREMIER_LEAGUE = 'GB1';
+const WITH_SOFASCORE = ['transfermarkt', 'sofascore'];
 const SEASON_COMPETITIONS = [
-    league(PREMIER_LEAGUE, 'Premier League', ['transfermarkt', 'fpl']),
-    league('ES1', 'LaLiga'),
-    league('IT1', 'Serie A'),
-    league('L1', 'Bundesliga'),
-    league('FR1', 'Ligue 1'),
+    league('GB1', 'Premier League', ['transfermarkt', 'fpl']),
+    league('ES1', 'LaLiga', WITH_SOFASCORE),
+    league('IT1', 'Serie A', WITH_SOFASCORE),
+    league('L1', 'Bundesliga', WITH_SOFASCORE),
+    league('FR1', 'Ligue 1', WITH_SOFASCORE),
     league('PO1', 'Liga Portugal'),
     league('NL1', 'Eredivisie'),
     league('TR1', 'Süper Lig'),
@@ -91,6 +95,14 @@ const SAME_PLAYER = {
 };
 const FPL_SPELLINGS = { 'Yegor Yarmolyuk': 'yarmoliuk' };
 
+// Sofascore's leagues, as its copy names them.
+const SOFASCORE_LEAGUES = {
+    'ESP-La Liga': 'LaLiga 2025/26',
+    'ITA-Serie A': 'Serie A 2025/26',
+    'GER-Bundesliga': 'Bundesliga 2025/26',
+    'FRA-Ligue 1': 'Ligue 1 2025/26'
+};
+
 const words = name => normalise(name).split(' ');
 const round = value => Math.round(value * 100) / 100;
 const per90 = (value, minutes) => (minutes >= MIN_MINUTES_FOR_RATES ? round(value / minutes * 90) : null);
@@ -138,15 +150,25 @@ export function matchTournamentPlayers(players, tournamentPlayers) {
     return matches;
 }
 
-/** Pairs the two Premier League sources: a shared name, with goals and minutes that agree. */
-export function matchExpected(record, name, expectedPlayers) {
-    const own = words(name);
-    const close = expectedPlayers
-        .filter(p => p.goals === record.stats.goals && Math.abs(p.minutes - record.minutes) <= 90)
-        .filter(p => p.names.some(w => own.includes(w) || w === FPL_SPELLINGS[name]))
-        .map(p => ({ p, shared: p.names.filter(w => own.includes(w)).length, gap: Math.abs(p.minutes - record.minutes) }))
-        .sort((a, b) => b.shared - a.shared || a.gap - b.gap);
-    return close[0]?.p ?? null;
+/**
+ * The same player in a source of expected goals: goals and minutes must agree, and the name must too.
+ * A name spelt differently still counts when nobody else has that birth year, goals and minutes.
+ */
+export function matchExpected(player, record, expectedPlayers) {
+    const own = new Set([player.name, ...(player.aliases ?? [])].flatMap(words));
+    const gap = p => Math.abs(p.minutes - record.minutes);
+    const shared = p => p.names.filter(w => own.has(w) || w === FPL_SPELLINGS[player.name]).length;
+
+    // One shared word is weak evidence (there are two Vitinhas), so the minutes must be closer.
+    const allowed = p => (shared(p) > 1 ? 90 : Math.max(15, record.minutes * 0.04));
+    const sameGoals = expectedPlayers.filter(p => p.goals === record.stats.goals);
+    const named = sameGoals
+        .filter(p => shared(p) && gap(p) <= allowed(p))
+        .sort((a, b) => shared(b) - shared(a) || gap(a) - gap(b));
+    if (named.length) return named[0];
+
+    const alike = sameGoals.filter(p => p.born && p.born === player.born?.slice(0, 4) && gap(p) <= 10);
+    return alike.length === 1 ? alike[0] : null;
 }
 
 async function* rows(url) {
@@ -163,7 +185,7 @@ async function readAll(url, keep = () => true) {
     return kept;
 }
 
-async function loadExpected() {
+async function loadPremierLeagueExpected() {
     const [players, stats] = await Promise.all([
         readAll(`${FPL_URL}/players.csv`),
         readAll(`${FPL_URL}/playerstats.csv`, row => Number(row.gw) === 38) // Running totals after the last round.
@@ -175,10 +197,33 @@ async function loadExpected() {
             names: words(`${p.first_name} ${p.second_name} ${p.web_name}`),
             goals: Number(s.goals_scored),
             minutes: Number(s.minutes),
-            xg: Number(s.expected_goals),
-            xa: Number(s.expected_assists)
+            stats: { xg: Number(s.expected_goals), xa: Number(s.expected_assists) }
         };
     });
+}
+
+/** Sofascore's figures by competition. Players who moved within a league have a row per club, each with the full total. */
+async function loadSofascore() {
+    const found = new Map(Object.values(SOFASCORE_LEAGUES).map(name => [name, new Map()]));
+    const kept = await readAll(SOFASCORE_URL, row =>
+        row.season_label === '2025/26' && SOFASCORE_LEAGUES[row.league] && Number(row.ss_minutesPlayed) > 0);
+    for (const row of kept) {
+        // Sofascore leaves xG and xA empty for players who never had a shot or a chance to count.
+        const noShots = Number(row.ss_totalShots) === 0 && Number(row.fb_sh) === 0;
+        const value = (text, ifEmpty) => (text === '' ? ifEmpty : Number(text));
+        found.get(SOFASCORE_LEAGUES[row.league]).set(`${row.player} ${row.born}`, {
+            names: words(row.player),
+            born: row.born.slice(0, 4),
+            goals: Number(row.ss_goals),
+            minutes: Number(row.ss_minutesPlayed),
+            stats: {
+                xg: value(row.ss_expectedGoals, noShots ? 0 : null),
+                xa: value(row.ss_expectedAssists, null),
+                dribbles: value(row.ss_successfulDribbles, null)
+            }
+        });
+    }
+    return new Map([...found].map(([name, players]) => [name, [...players.values()]]));
 }
 
 async function loadSeason() {
@@ -227,20 +272,27 @@ async function loadSeason() {
     return [...players.values()];
 }
 
-function addExpected(players, expectedPlayers) {
+function addExpected(players, competition, expectedPlayers) {
     const unmatched = [];
     for (const player of players) {
-        const record = player.records.find(r => r.competition === SEASON_COMPETITIONS[0].name);
+        const record = player.records.find(r => r.competition === competition);
         if (!record) continue;
-        const expected = matchExpected(record, player.name, expectedPlayers);
+        const expected = matchExpected(player, record, expectedPlayers);
         if (!expected) {
-            unmatched.push(`${player.name} (${record.minutes} minutes)`);
+            unmatched.push(`${player.name} (${record.minutes})`);
             continue;
         }
-        const { xg, xa } = expected;
-        Object.assign(record.stats, { xg, xa, xg_per_90: per90(xg, record.minutes), xa_per_90: per90(xa, record.minutes) });
+        const { xg, xa, dribbles } = expected.stats;
+        const rate = value => (value === null ? null : per90(value, record.minutes));
+        Object.assign(record.stats, {
+            xg: xg === null ? null : round(xg),
+            xa: xa === null ? null : round(xa),
+            xg_per_90: rate(xg),
+            xa_per_90: rate(xa),
+            ...(dribbles !== undefined && { dribbles_per_90: rate(dribbles) })
+        });
     }
-    console.log(`No xG for ${unmatched.length} Premier League players: ${unmatched.join(', ') || 'none'}`);
+    console.log(`${competition}: no xG match for ${unmatched.length} players. ${unmatched.join(', ')}`);
 }
 
 /** One list of people, each with a record for every competition they played in. */
@@ -282,8 +334,10 @@ export function combine(seasonPlayers, tournamentPlayers) {
 
 async function main() {
     const statsbomb = JSON.parse(readFileSync(new URL('../data/statsbomb.json', import.meta.url), 'utf8'));
-    const [seasonPlayers, expectedPlayers] = await Promise.all([loadSeason(), loadExpected()]);
-    addExpected(seasonPlayers, expectedPlayers);
+    const [seasonPlayers, premierLeague, sofascore] =
+        await Promise.all([loadSeason(), loadPremierLeagueExpected(), loadSofascore()]);
+    addExpected(seasonPlayers, SEASON_COMPETITIONS[0].name, premierLeague);
+    for (const [competition, players] of sofascore) addExpected(seasonPlayers, competition, players);
     const people = combine(seasonPlayers, statsbomb.players);
 
     const competitions = [...SEASON_COMPETITIONS.map(({ id, ...c }) => c), ...TOURNAMENTS];
