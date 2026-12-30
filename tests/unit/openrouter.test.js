@@ -118,17 +118,22 @@ test('gives up at the overall time limit', async () => {
     assert.equal(requests.length, 0);
 });
 
-test('says whether the answer used the player data', async () => {
-    const usedData = async replies => (await scripted(replies).agent.chat('hi')).usedData;
-    assert.equal(await usedData([says('Hello')]), false);
-    assert.equal(await usedData([calls(['get_player', { name: 'Nobody' }]), says('Not found')]), false);
-    assert.equal(await usedData([calls(['get_player', { name: 'Saka' }]), says('ok')]), true);
+test('credits the sources an answer used', async () => {
+    const credited = async replies => (await scripted(replies).agent.chat('hi')).sources.map(s => s.name);
+    assert.deepEqual(await credited([says('Hello')]), []);
+    assert.deepEqual(await credited([calls(['get_player', { name: 'Nobody' }]), says('Not found')]), []);
+    assert.equal((await credited([calls(['get_player', { name: 'Saka' }]), says('ok')])).length, 3);
+    const cup = { competition: 'Euro 2024', sort_by: 'goals' };
+    assert.deepEqual(await credited([calls(['search_players', cup]), says('ok')]), ['StatsBomb']);
 });
 
 test('names the two players when an answer compared them', async () => {
     const compared = async names =>
         (await scripted([calls(['compare_players', { names }]), says('ok')]).agent.chat('hi')).compared;
-    assert.deepEqual(await compared(['Yamal', 'Saka']), ['Lamine Yamal', 'Bukayo Saka']);
+    assert.deepEqual(await compared(['Yamal', 'Saka']), {
+        names: ['Lamine Yamal', 'Bukayo Saka'],
+        competition: 'Champions League 2025/26'
+    });
     assert.equal(await compared(['Yamal', 'Saka', 'Kane']), null);
     assert.equal(await compared(['Yamal', 'Nobody']), null);
 });

@@ -52,7 +52,7 @@ test('adds up shots, assists and dribbles, but not penalty shootouts', () => {
     const [a, b, ...rest] = toPlayers(totals);
     assert.equal(rest.length, 0);
     assert.equal(a.minutes, 90);
-    assert.deepEqual(a.stats, { goals: 1, assists: 0, xg: 0.6, xa: 0, xg_per_90: 0.6, xa_per_90: 0, dribbles_per_90: 1 });
+    assert.deepEqual(a.stats, { goals: 1, assists: 0, xg: 0.6, xa: 0, goals_per_90: 1, assists_per_90: 0, xg_per_90: 0.6, xa_per_90: 0, dribbles_per_90: 1 });
     assert.equal(b.stats.assists, 1);
     assert.equal(b.stats.xa, 0.4);
 });

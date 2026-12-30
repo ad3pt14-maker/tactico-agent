@@ -1,38 +1,47 @@
 /* --- Data cards: filled from the same data the chat uses --- */
+function creditFor({ name, url, logo, covers }) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = url;
+    if (logo) {
+        const image = document.createElement('img');
+        image.src = logo;
+        image.alt = name;
+        link.className = 'source-link';
+        link.append(image);
+    } else {
+        link.textContent = name;
+    }
+    item.append(link, ` ${covers}`);
+    return item;
+}
+
 async function loadOverview() {
     const show = (id, text) => { document.getElementById(id).textContent = text; };
     try {
         const response = await fetch(`${window.API_BASE_URL}/api/overview`);
         if (!response.ok) throw new Error(`status ${response.status}`);
-        const { source, playerCount, spotlight } = await response.json();
+        const { sources, playerCount, spotlight } = await response.json();
 
         show('player-count', playerCount.toLocaleString());
-        show('data-source', `${source.name}. ${source.note}`);
-        if (source.logo) {
-            const logo = document.getElementById('source-logo');
-            logo.src = source.logo;
-            logo.alt = source.name;
-            const link = document.getElementById('source-link');
-            link.href = source.url;
-            link.hidden = false;
-        }
+        document.getElementById('data-sources').replaceChildren(...sources.map(creditFor));
 
         if (spotlight) {
             show('spotlight-name', spotlight.name);
-            const facts = [spotlight.team, spotlight.position, spotlight.tournament].filter(Boolean);
+            const facts = [spotlight.club ?? spotlight.team, spotlight.position, spotlight.competition].filter(Boolean);
             document.getElementById('spotlight-meta').replaceChildren(...facts.map(fact => {
                 const pill = document.createElement('span');
                 pill.className = 'pill';
                 pill.textContent = fact;
                 return pill;
             }));
-            show('spotlight-xg', spotlight.stats.xg_per_90 ?? '–');
-            show('spotlight-xa', spotlight.stats.xa_per_90 ?? '–');
+            show('spotlight-goals', spotlight.stats.goals);
+            show('spotlight-assists', spotlight.stats.assists);
             document.getElementById('spotlight-card').hidden = false;
         }
     } catch (error) {
         console.error('Overview error:', error);
-        show('data-source', "Couldn't load the data details.");
+        show('data-sources', "Couldn't load the data details.");
     }
 }
 loadOverview();

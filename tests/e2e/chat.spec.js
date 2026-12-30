@@ -20,7 +20,7 @@ test('answers a quick prompt', async ({ page }) => {
     await page.click('text=⚡ Lamine Yamal Stats');
     await expect(lastReply(page)).toContainText('Answer to: Stats: Lamine Yamal');
     await expect(lastReply(page).locator('strong').last()).toHaveText('Answer');
-    await expect(lastReply(page).locator('.answer-source')).toContainText('Source: ');
+    await expect(lastReply(page).locator('.answer-source')).toHaveText('Source: StatsBomb: Euro 2024.');
 });
 
 test('answers a typed question on Enter', async ({ page }) => {
@@ -51,10 +51,10 @@ test('never runs HTML from the visitor or the AI', async ({ page }) => {
 });
 
 test('shows the same spotlight figures as the data', async ({ page, request }) => {
-    const { spotlight, playerCount, source } = await (await request.get('/api/overview')).json();
+    const { spotlight, playerCount, sources } = await (await request.get('/api/overview')).json();
     await expect(page.locator('#spotlight-name')).toHaveText(spotlight.name);
-    await expect(page.locator('#spotlight-xg')).toHaveText(String(spotlight.stats.xg_per_90));
+    await expect(page.locator('#spotlight-goals')).toHaveText(String(spotlight.stats.goals));
     await expect(page.locator('#player-count')).toHaveText(playerCount.toLocaleString('en-US'));
-    await expect(page.locator('#source-logo')).toHaveAttribute('alt', source.name);
-    await expect(page.locator('#source-logo')).toBeVisible();
+    await expect(page.locator('#data-sources li')).toHaveCount(sources.length);
+    await expect(page.locator('#data-sources').getByAltText('StatsBomb')).toBeVisible();
 });

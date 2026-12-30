@@ -1,5 +1,6 @@
 /**
- * Rebuilds data/players.json from StatsBomb's open data: `npm run import-data`.
+ * Rebuilds data/statsbomb.json from StatsBomb's open data. `npm run import-data` runs this first,
+ * then import-season.js, which puts everything together in data/players.json.
  *
  * Licence: non-commercial use only, credited with the StatsBomb logo. Only our own
  * per-player totals are saved here; the match files themselves are never stored.
@@ -21,7 +22,8 @@ const TOURNAMENTS = [
 const DISPLAY_NAMES = {
     Kvara: 'Khvicha Kvaratskhelia',
     'Daniel Olmo': 'Dani Olmo',
-    'Alexis MacAllister': 'Alexis Mac Allister'
+    'Alexis MacAllister': 'Alexis Mac Allister',
+    'Randal Kolo': 'Randal Kolo Muani'
 };
 // Short names people type that aren't in StatsBomb's player names.
 const EXTRA_ALIASES = {
@@ -79,7 +81,7 @@ export function minutesPlayed(events) {
 }
 
 /** Adds one match to `totals`, a map of player id to running totals. */
-export function addMatch(totals, lineups, events, tournament) {
+export function addMatch(totals, lineups, events, competition) {
     const played = minutesPlayed(events);
     const statsOf = id => totals.get(id)?.stats;
 
@@ -93,7 +95,7 @@ export function addMatch(totals, lineups, events, tournament) {
                     name: DISPLAY_NAMES[name] ?? name,
                     fullName: player.player_name,
                     team,
-                    tournament,
+                    competition,
                     matches: 0,
                     minutes: 0,
                     timeByPosition: {},
@@ -143,7 +145,7 @@ export function toPlayers(totals) {
             name: nameCounts[t.name] > 1 ? `${t.name} (${t.team})` : t.name,
             aliases: [...new Set([t.name, t.fullName, ...(EXTRA_ALIASES[t.name] ?? [])])],
             team: t.team,
-            tournament: t.tournament,
+            competition: t.competition,
             position: Object.entries(t.timeByPosition).sort((a, b) => b[1] - a[1])[0][0],
             matches: t.matches,
             minutes: Math.round(t.minutes),
@@ -152,6 +154,8 @@ export function toPlayers(totals) {
                 assists,
                 xg: round(xg),
                 xa: round(xa),
+                goals_per_90: per90(goals),
+                assists_per_90: per90(assists),
                 xg_per_90: per90(xg),
                 xa_per_90: per90(xa),
                 dribbles_per_90: per90(dribbles)
@@ -186,17 +190,11 @@ async function main() {
         }));
     }
     const players = toPlayers(totals);
-    const source = {
-        name: 'StatsBomb',
-        note: `${TOURNAMENTS.map(t => t.name).join(' and ')} only.`,
-        url: 'https://github.com/statsbomb/open-data',
-        logo: 'statsbomb-logo.png'
-    };
     // One player per line keeps the file small and its changes readable.
     const lines = players.map(p => `    ${JSON.stringify(p)}`).join(',\n');
     writeFileSync(
-        new URL('../data/players.json', import.meta.url),
-        `{\n  "source": ${JSON.stringify(source)},\n  "players": [\n${lines}\n  ]\n}\n`
+        new URL('../data/statsbomb.json', import.meta.url),
+        `{\n  "players": [\n${lines}\n  ]\n}\n`
     );
     console.log(`Saved ${players.length} players.`);
 }
