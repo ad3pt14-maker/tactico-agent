@@ -13,11 +13,17 @@ const SYSTEM_PROMPT = [
     'Only state figures the tools returned, never figures from memory.',
     'If the tools return an error or nothing, say plainly what the data cannot answer.',
     'If they return did_you_mean, ask which player was meant.',
-    `The data covers: ${playerStore.source.note} Say so when a question is about anything else.`,
+    `The data covers only: ${playerStore.coverage}. Say so when a question is about anything else.`,
+    'Say which competition and season the figures are from, and never add figures from different competitions together.',
+    'Market values are in millions of euros as of June 2026. xG and xA exist only where the tools return them.',
     'Stats ending in _per_90 are per 90 minutes. All other stats are totals, so never call them per 90.',
     ...(playerStore.has('age') ? ['Treat "young" as 21 or under unless told otherwise, and say so.'] : []),
     'Be concise. Use short sentences or "- " bullets, never tables or headings.'
 ].join(' ');
+
+/** The competitions a tool result has figures from. */
+const competitionsIn = ({ player, players = [], other_competitions: others = [] }) =>
+    [player, ...players, ...others].filter(Boolean).map(record => record.competition);
 
 /** An error whose message is safe to show to visitors. */
 export class AgentError extends Error {
@@ -67,28 +73,30 @@ export function createAgent({
             { role: 'system', content: SYSTEM_PROMPT },
             { role: 'user', content: query }
         ];
-        let usedData = false;
+        const used = new Set();
         let compared = null;
         for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
             const allowTools = round < MAX_TOOL_ROUNDS;
             const message = await complete(model, messages, deadline, allowTools);
             if (!allowTools || !message.tool_calls?.length) {
                 if (!message.content?.trim()) throw new Error('empty answer');
-                return { text: message.content.trim(), usedData, compared };
+                return { text: message.content.trim(), sources: used.size ? playerStore.sourcesFor([...used]) : [], compared };
             }
             messages.push(message);
             for (const call of message.tool_calls) {
                 const result = runTool(call.function?.name, call.function?.arguments);
-                if (!result.error) usedData = true;
+                for (const competition of competitionsIn(result)) used.add(competition);
                 // Two players compared: the page can link to their card.
-                if (result.leaders && result.players.length === 2) compared = result.players.map(p => p.name);
+                if (result.leaders && result.players.length === 2) {
+                    compared = { names: result.players.map(p => p.name), competition: result.competition };
+                }
                 messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
             }
         }
     }
 
     return {
-        /** Answers with { text, usedData, compared }, moving to the next model whenever one fails. */
+        /** Answers with { text, sources, compared }, moving to the next model whenever one fails. */
         async chat(query) {
             const deadline = Date.now() + totalTimeoutMs;
             for (const model of await getModels()) {

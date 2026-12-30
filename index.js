@@ -2,15 +2,14 @@
 import 'dotenv/config';
 import readline from 'readline/promises';
 import { createAgent, AgentError } from './services/openrouter.js';
-import { playerStore } from './services/players.js';
 
 const agent = createAgent({ apiKey: process.env.OPENROUTER_API_KEY });
 
 async function answer(question) {
     try {
-        const { text, usedData } = await agent.chat(question);
+        const { text, sources } = await agent.chat(question);
         console.log(`\n${text}`);
-        if (usedData) console.log(`\nSource: ${playerStore.source.name}. ${playerStore.source.note}`);
+        if (sources.length) console.log(`\nSource: ${sources.map(s => `${s.name}: ${s.covers}`).join('. ')}`);
         console.log();
     } catch (error) {
         if (!(error instanceof AgentError)) throw error;

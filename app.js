@@ -31,14 +31,14 @@ export function createApp({
     // What the landing page says about the data, so it always matches the chat.
     app.get('/api/overview', (req, res) => {
         res.json({
-            source: playerStore.source,
+            sources: playerStore.sourcesFor(),
             playerCount: playerStore.count,
             spotlight: playerStore.find(SPOTLIGHT_PLAYER).player ?? null
         });
     });
 
     app.get('/api/players', (req, res) => {
-        res.json({ names: playerStore.names });
+        res.json({ names: playerStore.names, competitions: playerStore.competitions });
     });
 
     app.get('/api/compare', (req, res) => {
@@ -46,9 +46,10 @@ export function createApp({
         if (!names.every(name => typeof name === 'string' && name.length <= 100)) {
             return res.status(400).json({ error: 'Pick two players to compare.' });
         }
-        const result = playerStore.compare(names);
+        const competition = typeof req.query.in === 'string' ? req.query.in.slice(0, 100) : '';
+        const result = playerStore.compare(names, competition);
         if (result.error) return res.status(404).json(result);
-        res.json({ ...result, source: playerStore.source });
+        res.json({ ...result, sources: playerStore.sourcesFor(result.players.map(p => p.competition)) });
     });
 
     const visitorLimit = rateLimit({
@@ -83,8 +84,8 @@ export function createApp({
 
     app.post('/api/agent', visitorLimit, validateQuery, dailyLimit, async (req, res) => {
         try {
-            const { text, usedData, compared } = await agent.chat(res.locals.query);
-            res.json({ response: text, source: usedData ? playerStore.source : null, compared });
+            const { text, sources, compared } = await agent.chat(res.locals.query);
+            res.json({ response: text, sources, compared });
         } catch (error) {
             if (error instanceof AgentError) return res.status(error.status).json({ error: error.message });
             console.error('Agent error:', error);

@@ -410,6 +410,22 @@ body {
     margin: 0;
 }
 
+.data-sources {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.data-sources li + li {
+    margin-top: 0.8rem;
+}
+
+.data-sources a {
+    color: var(--accent);
+}
+
 .answer-source {
     margin-top: 0.6rem;
     font-size: 0.8rem;
@@ -448,7 +464,8 @@ body {
     font-size: 0.9rem;
 }
 
-.compare-form input {
+.compare-form input,
+.compare-form select {
     box-sizing: border-box;
     width: 100%;
     margin-top: 0.3rem;
@@ -497,8 +514,8 @@ body {
 }
 
 .source-link {
-    display: inline-block;
-    margin-top: 1rem;
+    display: table;
+    margin-bottom: 0.4rem;
     padding: 8px 12px;
     background: #ffffff;
     border-radius: 6px;

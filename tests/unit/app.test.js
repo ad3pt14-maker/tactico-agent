@@ -4,7 +4,7 @@ import { createApp } from '../../app.js';
 import { AgentError } from '../../services/openrouter.js';
 
 async function withApp(t, options) {
-    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, usedData: q === 'data', compared: null }) }, ...options }).listen(0);
+    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, sources: q === 'data' ? [{ name: 'Data' }] : [], compared: null }) }, ...options }).listen(0);
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => server.close());
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -22,7 +22,7 @@ test('answers a question', async t => {
     const { ask } = await withApp(t);
     const res = await ask({ query: ' hi ' });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { response: 'echo hi', source: null, compared: null });
+    assert.deepEqual(await res.json(), { response: 'echo hi', sources: [], compared: null });
 });
 
 test('rejects empty, non-text, oversized and malformed questions', async t => {
@@ -81,14 +81,14 @@ test('only lets the project pages call it from another site', async t => {
 
 test('names the source when an answer used the data', async t => {
     const { ask } = await withApp(t);
-    assert.ok((await (await ask({ query: 'data' })).json()).source.name);
+    assert.ok((await (await ask({ query: 'data' })).json()).sources[0].name);
 });
 
 test('describes the data for the landing page', async t => {
     const { base } = await withApp(t);
     const overview = await (await fetch(`${base}/api/overview`)).json();
     assert.ok(overview.playerCount > 0);
-    assert.ok(overview.source.name);
+    assert.ok(overview.sources.length === 3);
     assert.equal(overview.spotlight.name, 'Lamine Yamal');
 });
 
@@ -99,7 +99,11 @@ test('compares two players for the card', async t => {
     assert.equal(good.status, 200);
     const body = await good.json();
     assert.deepEqual(body.players.map(p => p.name), ['Lamine Yamal', 'Bukayo Saka']);
-    assert.ok(body.source.name);
+    assert.equal(body.competition, 'Champions League 2025/26');
+    assert.deepEqual(body.sources.map(s => s.name), ['Transfermarkt']);
+    const euro = await (await get('a=Yamal&b=Saka&in=Euro+2024')).json();
+    assert.deepEqual(euro.sources.map(s => s.name), ['StatsBomb']);
+    assert.equal((await get('a=Yamal&b=Saka&in=Premier+League+2025/26')).status, 404);
 
     assert.equal((await get('a=Saka')).status, 400);
     assert.equal((await get('a=Saka&a=Yamal&b=Kane')).status, 400);

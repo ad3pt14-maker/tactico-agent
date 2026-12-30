@@ -1,31 +1,42 @@
 {
-  "source": {
-    "name": "Sample data",
-    "note": "Made-up numbers for demonstration, not real statistics.",
-    "sample": true
+  "sources": {
+    "sample": {
+      "name": "Sample data"
+    }
   },
+  "competitions": [
+    {
+      "name": "Sample League",
+      "league": true,
+      "ranking_minutes": 900,
+      "sources": [
+        "sample"
+      ]
+    }
+  ],
   "players": [
     {
       "name": "Erling Haaland",
       "aliases": [],
-      "club": "Manchester City",
-      "position": "Striker",
+      "born": "2002-01-15",
       "nationality": "Norway",
-      "age": 24,
+      "position": "Striker",
       "market_value_m": 180,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 25,
-        "assists": 5,
-        "xg_per_90": 1.1,
-        "xa_per_90": 0.15,
-        "dribbles_per_90": 0.4
-      },
-      "styles": [
-        "finisher",
-        "physical",
-        "poacher",
-        "elite"
+      "peak_value_m": 180,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Manchester City",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 25,
+            "assists": 5,
+            "xg_per_90": 1.1,
+            "xa_per_90": 0.15,
+            "dribbles_per_90": 0.4
+          }
+        }
       ]
     },
     {
@@ -33,47 +44,49 @@
       "aliases": [
         "Mo Salah"
       ],
-      "club": "Liverpool FC",
-      "position": "Right Winger",
+      "born": "1994-01-15",
       "nationality": "Egypt",
-      "age": 32,
+      "position": "Right Winger",
       "market_value_m": 55,
-      "contract_expires": 2025,
-      "stats": {
-        "goals": 18,
-        "assists": 10,
-        "xg_per_90": 0.75,
-        "xa_per_90": 0.4,
-        "dribbles_per_90": 1.5
-      },
-      "styles": [
-        "finisher",
-        "experienced",
-        "left-footed",
-        "world-class"
+      "peak_value_m": 55,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Liverpool FC",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 18,
+            "assists": 10,
+            "xg_per_90": 0.75,
+            "xa_per_90": 0.4,
+            "dribbles_per_90": 1.5
+          }
+        }
       ]
     },
     {
       "name": "Bukayo Saka",
       "aliases": [],
-      "club": "Arsenal",
-      "position": "Right Winger",
+      "born": "2003-01-15",
       "nationality": "England",
-      "age": 23,
+      "position": "Right Winger",
       "market_value_m": 140,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 14,
-        "assists": 11,
-        "xg_per_90": 0.45,
-        "xa_per_90": 0.5,
-        "dribbles_per_90": 2.1
-      },
-      "styles": [
-        "creative",
-        "left-footed",
-        "work-rate",
-        "elite"
+      "peak_value_m": 140,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Arsenal",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 14,
+            "assists": 11,
+            "xg_per_90": 0.45,
+            "xa_per_90": 0.5,
+            "dribbles_per_90": 2.1
+          }
+        }
       ]
     },
     {
@@ -81,94 +94,97 @@
       "aliases": [
         "KDB"
       ],
-      "club": "Manchester City",
-      "position": "Midfielder",
+      "born": "1993-01-15",
       "nationality": "Belgium",
-      "age": 33,
+      "position": "Midfielder",
       "market_value_m": 50,
-      "contract_expires": 2025,
-      "stats": {
-        "goals": 4,
-        "assists": 18,
-        "xg_per_90": 0.15,
-        "xa_per_90": 0.85,
-        "dribbles_per_90": 1
-      },
-      "styles": [
-        "creative",
-        "passer",
-        "vision",
-        "experienced"
+      "peak_value_m": 50,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Manchester City",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 4,
+            "assists": 18,
+            "xg_per_90": 0.15,
+            "xa_per_90": 0.85,
+            "dribbles_per_90": 1
+          }
+        }
       ]
     },
     {
       "name": "Cole Palmer",
       "aliases": [],
-      "club": "Chelsea",
-      "position": "Attacking Midfielder",
+      "born": "2004-01-15",
       "nationality": "England",
-      "age": 22,
+      "position": "Attacking Midfielder",
       "market_value_m": 80,
-      "contract_expires": 2031,
-      "stats": {
-        "goals": 22,
-        "assists": 11,
-        "xg_per_90": 0.65,
-        "xa_per_90": 0.45,
-        "dribbles_per_90": 1.8
-      },
-      "styles": [
-        "creative",
-        "finisher",
-        "versatile",
-        "wonderkid"
+      "peak_value_m": 80,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Chelsea",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 22,
+            "assists": 11,
+            "xg_per_90": 0.65,
+            "xa_per_90": 0.45,
+            "dribbles_per_90": 1.8
+          }
+        }
       ]
     },
     {
       "name": "Alejandro Garnacho",
       "aliases": [],
-      "club": "Manchester United",
-      "position": "Left Winger",
+      "born": "2006-01-15",
       "nationality": "Argentina",
-      "age": 20,
+      "position": "Left Winger",
       "market_value_m": 45,
-      "contract_expires": 2028,
-      "stats": {
-        "goals": 9,
-        "assists": 5,
-        "xg_per_90": 0.38,
-        "xa_per_90": 0.22,
-        "dribbles_per_90": 2.8
-      },
-      "styles": [
-        "dribbler",
-        "speed",
-        "inverted-winger",
-        "young"
+      "peak_value_m": 45,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Manchester United",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 9,
+            "assists": 5,
+            "xg_per_90": 0.38,
+            "xa_per_90": 0.22,
+            "dribbles_per_90": 2.8
+          }
+        }
       ]
     },
     {
       "name": "Lamine Yamal",
       "aliases": [],
-      "club": "FC Barcelona",
-      "position": "Right Winger",
+      "born": "2009-01-15",
       "nationality": "Spain",
-      "age": 17,
+      "position": "Right Winger",
       "market_value_m": 150,
-      "contract_expires": 2026,
-      "stats": {
-        "goals": 6,
-        "assists": 8,
-        "xg_per_90": 0.35,
-        "xa_per_90": 0.45,
-        "dribbles_per_90": 3.2
-      },
-      "styles": [
-        "wonderkid",
-        "creative",
-        "left-footed",
-        "dribbler",
-        "elite"
+      "peak_value_m": 150,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "FC Barcelona",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 6,
+            "assists": 8,
+            "xg_per_90": 0.35,
+            "xa_per_90": 0.45,
+            "dribbles_per_90": 3.2
+          }
+        }
       ]
     },
     {
@@ -178,187 +194,193 @@
         "Vini Jr",
         "Vini"
       ],
-      "club": "Real Madrid",
-      "position": "Left Winger",
+      "born": "2002-01-15",
       "nationality": "Brazil",
-      "age": 24,
+      "position": "Left Winger",
       "market_value_m": 180,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 15,
-        "assists": 12,
-        "xg_per_90": 0.6,
-        "xa_per_90": 0.5,
-        "dribbles_per_90": 4.1
-      },
-      "styles": [
-        "dribbler",
-        "explosive",
-        "creative",
-        "elite",
-        "ballon-dor"
+      "peak_value_m": 180,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Real Madrid",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 15,
+            "assists": 12,
+            "xg_per_90": 0.6,
+            "xa_per_90": 0.5,
+            "dribbles_per_90": 4.1
+          }
+        }
       ]
     },
     {
       "name": "Jude Bellingham",
       "aliases": [],
-      "club": "Real Madrid",
-      "position": "Midfielder",
+      "born": "2005-01-15",
       "nationality": "England",
-      "age": 21,
+      "position": "Midfielder",
       "market_value_m": 180,
-      "contract_expires": 2029,
-      "stats": {
-        "goals": 19,
-        "assists": 10,
-        "xg_per_90": 0.55,
-        "xa_per_90": 0.3,
-        "dribbles_per_90": 2
-      },
-      "styles": [
-        "box-to-box",
-        "clutch",
-        "physical",
-        "elite",
-        "leader"
+      "peak_value_m": 180,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Real Madrid",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 19,
+            "assists": 10,
+            "xg_per_90": 0.55,
+            "xa_per_90": 0.3,
+            "dribbles_per_90": 2
+          }
+        }
       ]
     },
     {
       "name": "Pedri",
       "aliases": [],
-      "club": "FC Barcelona",
-      "position": "Midfielder",
+      "born": "2005-01-15",
       "nationality": "Spain",
-      "age": 21,
+      "position": "Midfielder",
       "market_value_m": 80,
-      "contract_expires": 2026,
-      "stats": {
-        "goals": 4,
-        "assists": 5,
-        "xg_per_90": 0.15,
-        "xa_per_90": 0.35,
-        "dribbles_per_90": 1.2
-      },
-      "styles": [
-        "controller",
-        "technical",
-        "vision",
-        "young"
+      "peak_value_m": 80,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "FC Barcelona",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 4,
+            "assists": 5,
+            "xg_per_90": 0.15,
+            "xa_per_90": 0.35,
+            "dribbles_per_90": 1.2
+          }
+        }
       ]
     },
     {
       "name": "Nico Williams",
       "aliases": [],
-      "club": "Athletic Club",
-      "position": "Left Winger",
+      "born": "2004-01-15",
       "nationality": "Spain",
-      "age": 22,
+      "position": "Left Winger",
       "market_value_m": 60,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 8,
-        "assists": 14,
-        "xg_per_90": 0.28,
-        "xa_per_90": 0.55,
-        "dribbles_per_90": 3.5
-      },
-      "styles": [
-        "dribbler",
-        "speed",
-        "creative",
-        "two-footed"
+      "peak_value_m": 60,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Athletic Club",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 8,
+            "assists": 14,
+            "xg_per_90": 0.28,
+            "xa_per_90": 0.55,
+            "dribbles_per_90": 3.5
+          }
+        }
       ]
     },
     {
       "name": "Jamal Musiala",
       "aliases": [],
-      "club": "Bayern Munich",
-      "position": "Attacking Midfielder",
+      "born": "2005-01-15",
       "nationality": "Germany",
-      "age": 21,
+      "position": "Attacking Midfielder",
       "market_value_m": 130,
-      "contract_expires": 2026,
-      "stats": {
-        "goals": 12,
-        "assists": 8,
-        "xg_per_90": 0.45,
-        "xa_per_90": 0.35,
-        "dribbles_per_90": 3.8
-      },
-      "styles": [
-        "dribbler",
-        "technical",
-        "agile",
-        "elite"
+      "peak_value_m": 130,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Bayern Munich",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 12,
+            "assists": 8,
+            "xg_per_90": 0.45,
+            "xa_per_90": 0.35,
+            "dribbles_per_90": 3.8
+          }
+        }
       ]
     },
     {
       "name": "Florian Wirtz",
       "aliases": [],
-      "club": "Bayer Leverkusen",
-      "position": "Attacking Midfielder",
+      "born": "2005-01-15",
       "nationality": "Germany",
-      "age": 21,
+      "position": "Attacking Midfielder",
       "market_value_m": 130,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 11,
-        "assists": 15,
-        "xg_per_90": 0.4,
-        "xa_per_90": 0.6,
-        "dribbles_per_90": 2.5
-      },
-      "styles": [
-        "creative",
-        "vision",
-        "technical",
-        "elite"
+      "peak_value_m": 130,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Bayer Leverkusen",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 11,
+            "assists": 15,
+            "xg_per_90": 0.4,
+            "xa_per_90": 0.6,
+            "dribbles_per_90": 2.5
+          }
+        }
       ]
     },
     {
       "name": "Harry Kane",
       "aliases": [],
-      "club": "Bayern Munich",
-      "position": "Striker",
+      "born": "1995-01-15",
       "nationality": "England",
-      "age": 31,
+      "position": "Striker",
       "market_value_m": 100,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 36,
-        "assists": 8,
-        "xg_per_90": 1.05,
-        "xa_per_90": 0.25,
-        "dribbles_per_90": 0.8
-      },
-      "styles": [
-        "finisher",
-        "playmaker",
-        "clinical",
-        "experienced"
+      "peak_value_m": 100,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Bayern Munich",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 36,
+            "assists": 8,
+            "xg_per_90": 1.05,
+            "xa_per_90": 0.25,
+            "dribbles_per_90": 0.8
+          }
+        }
       ]
     },
     {
       "name": "Lautaro Martínez",
       "aliases": [],
-      "club": "Inter Milan",
-      "position": "Striker",
+      "born": "1999-01-15",
       "nationality": "Argentina",
-      "age": 27,
+      "position": "Striker",
       "market_value_m": 110,
-      "contract_expires": 2026,
-      "stats": {
-        "goals": 24,
-        "assists": 6,
-        "xg_per_90": 0.85,
-        "xa_per_90": 0.2,
-        "dribbles_per_90": 1.2
-      },
-      "styles": [
-        "finisher",
-        "leader",
-        "work-rate",
-        "captain"
+      "peak_value_m": 110,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Inter Milan",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 24,
+            "assists": 6,
+            "xg_per_90": 0.85,
+            "xa_per_90": 0.2,
+            "dribbles_per_90": 1.2
+          }
+        }
       ]
     },
     {
@@ -366,115 +388,121 @@
       "aliases": [
         "Kvara"
       ],
-      "club": "Napoli",
-      "position": "Left Winger",
+      "born": "2003-01-15",
       "nationality": "Georgia",
-      "age": 23,
+      "position": "Left Winger",
       "market_value_m": 80,
-      "contract_expires": 2027,
-      "stats": {
-        "goals": 11,
-        "assists": 9,
-        "xg_per_90": 0.35,
-        "xa_per_90": 0.4,
-        "dribbles_per_90": 3.1
-      },
-      "styles": [
-        "dribbler",
-        "creative",
-        "unpredictable"
+      "peak_value_m": 80,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Napoli",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 11,
+            "assists": 9,
+            "xg_per_90": 0.35,
+            "xa_per_90": 0.4,
+            "dribbles_per_90": 3.1
+          }
+        }
       ]
     },
     {
       "name": "Rafael Leão",
       "aliases": [],
-      "club": "AC Milan",
-      "position": "Left Winger",
+      "born": "2001-01-15",
       "nationality": "Portugal",
-      "age": 25,
+      "position": "Left Winger",
       "market_value_m": 90,
-      "contract_expires": 2028,
-      "stats": {
-        "goals": 9,
-        "assists": 10,
-        "xg_per_90": 0.32,
-        "xa_per_90": 0.38,
-        "dribbles_per_90": 4.5
-      },
-      "styles": [
-        "speed",
-        "dribbler",
-        "strong",
-        "counter-attack"
+      "peak_value_m": 90,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "AC Milan",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 9,
+            "assists": 10,
+            "xg_per_90": 0.32,
+            "xa_per_90": 0.38,
+            "dribbles_per_90": 4.5
+          }
+        }
       ]
     },
     {
       "name": "Ousmane Dembélé",
       "aliases": [],
-      "club": "PSG",
-      "position": "Right Winger",
+      "born": "1999-01-15",
       "nationality": "France",
-      "age": 27,
+      "position": "Right Winger",
       "market_value_m": 60,
-      "contract_expires": 2028,
-      "stats": {
-        "goals": 6,
-        "assists": 14,
-        "xg_per_90": 0.25,
-        "xa_per_90": 0.7,
-        "dribbles_per_90": 4.2
-      },
-      "styles": [
-        "dribbler",
-        "creative",
-        "two-footed",
-        "speed"
+      "peak_value_m": 60,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "PSG",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 6,
+            "assists": 14,
+            "xg_per_90": 0.25,
+            "xa_per_90": 0.7,
+            "dribbles_per_90": 4.2
+          }
+        }
       ]
     },
     {
       "name": "Endrick",
       "aliases": [],
-      "club": "Real Madrid",
-      "position": "Striker",
+      "born": "2008-01-15",
       "nationality": "Brazil",
-      "age": 18,
+      "position": "Striker",
       "market_value_m": 60,
-      "contract_expires": 2030,
-      "stats": {
-        "goals": 5,
-        "assists": 1,
-        "xg_per_90": 0.65,
-        "xa_per_90": 0.1,
-        "dribbles_per_90": 1.5
-      },
-      "styles": [
-        "wonderkid",
-        "powerful",
-        "finisher",
-        "left-footed"
+      "peak_value_m": 60,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Real Madrid",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 5,
+            "assists": 1,
+            "xg_per_90": 0.65,
+            "xa_per_90": 0.1,
+            "dribbles_per_90": 1.5
+          }
+        }
       ]
     },
     {
       "name": "Arda Güler",
       "aliases": [],
-      "club": "Real Madrid",
-      "position": "Attacking Midfielder",
+      "born": "2007-01-15",
       "nationality": "Turkey",
-      "age": 19,
+      "position": "Attacking Midfielder",
       "market_value_m": 45,
-      "contract_expires": 2029,
-      "stats": {
-        "goals": 6,
-        "assists": 0,
-        "xg_per_90": 0.55,
-        "xa_per_90": 0.2,
-        "dribbles_per_90": 2.2
-      },
-      "styles": [
-        "wonderkid",
-        "technical",
-        "left-footed",
-        "creative"
+      "peak_value_m": 45,
+      "records": [
+        {
+          "competition": "Sample League",
+          "club": "Real Madrid",
+          "matches": 25,
+          "minutes": 2000,
+          "stats": {
+            "goals": 6,
+            "assists": 0,
+            "xg_per_90": 0.55,
+            "xa_per_90": 0.2,
+            "dribbles_per_90": 2.2
+          }
+        }
       ]
     }
   ]

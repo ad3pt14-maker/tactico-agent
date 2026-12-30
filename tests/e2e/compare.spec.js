@@ -6,8 +6,28 @@ const card = page => page.getByRole('img', { name: 'Lamine Yamal compared with B
 test('a shared link opens the card', async ({ page }) => {
     await page.goto('/compare.html?a=Yamal&b=Saka');
     await expect(card(page)).toBeVisible();
-    await expect(card(page).locator('image')).toHaveAttribute('href', /^data:image\/png/);
+    await expect(card(page)).toContainText('Champions League 2025/26');
+    await expect(card(page)).toContainText('Source: Transfermarkt');
     await expect(page).toHaveTitle(/Lamine Yamal vs Bukayo Saka/);
+});
+
+test('changes the competition, and credits StatsBomb with its logo', async ({ page }) => {
+    await page.goto('/compare.html?a=Yamal&b=Saka');
+    await expect(card(page)).toBeVisible();
+    await page.selectOption('#competition', 'Euro 2024');
+    await expect(card(page)).toContainText('Euro 2024');
+    await expect(card(page).locator('image')).toHaveAttribute('href', /^data:image\/png/);
+    await expect(page).toHaveURL(/in=Euro\+2024/);
+    await page.reload();
+    await expect(page.locator('#competition')).toHaveValue('Euro 2024');
+    await page.fill('#player-a', 'Lionel Messi');
+    await expect(page.locator('#competition')).toHaveValue('');
+});
+
+test('warns when two players share no competition', async ({ page }) => {
+    await page.goto('/compare.html?a=Messi&b=Saka');
+    await expect(page.locator('#compare-message')).toContainText('different competitions');
+    await expect(page.locator('#compare-card')).toContainText('Copa América 2024');
 });
 
 test('picking players makes a link that survives going back', async ({ page }) => {

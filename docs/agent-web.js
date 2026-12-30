@@ -36,7 +36,7 @@ class TacticoAgent {
         if (!response.ok || typeof data.response !== 'string') {
             return `⚠️ ${escapeHtml(data.error || 'Something went wrong. Please try again.')}`;
         }
-        return this.formatResponse(data.response) + this.formatCardLink(data.compared) + this.formatSource(data.source);
+        return this.formatResponse(data.response) + this.formatCardLink(data.compared) + this.formatSources(data.sources);
     }
 
     formatResponse(text) {
@@ -50,15 +50,16 @@ class TacticoAgent {
 
     formatCardLink(compared) {
         if (!compared) return '';
-        const [a, b] = compared;
-        const link = `compare.html?${new URLSearchParams({ a, b })}`;
+        const { names: [a, b], competition } = compared;
+        const link = `compare.html?${new URLSearchParams({ a, b, ...(competition && { in: competition }) })}`;
         return `<br><a class="answer-card-link" href="${escapeHtml(link)}">See the comparison card</a>`;
     }
 
     /** Where the figures came from, stated by the server rather than the AI. */
-    formatSource(source) {
-        if (!source) return '';
-        return `<div class="answer-source">Source: ${escapeHtml(source.name)}. ${escapeHtml(source.note)}</div>`;
+    formatSources(sources) {
+        if (!sources?.length) return '';
+        const credits = sources.map(({ name, covers }) => `${name}: ${covers}`).join('. ');
+        return `<div class="answer-source">Source: ${escapeHtml(credits)}.</div>`;
     }
 }
 
