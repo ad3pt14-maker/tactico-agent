@@ -7,8 +7,9 @@ const agent = createAgent({ apiKey: process.env.OPENROUTER_API_KEY });
 
 async function answer(question) {
     try {
-        const { text, sources } = await agent.chat(question);
+        const { text, sources, notes } = await agent.chat(question);
         console.log(`\n${text}`);
+        for (const note of notes) console.log(`\nNote: ${note}`);
         if (sources.length) console.log(`\nSource: ${sources.map(s => `${s.name}: ${s.covers}`).join('. ')}`);
         console.log();
     } catch (error) {

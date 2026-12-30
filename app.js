@@ -84,8 +84,8 @@ export function createApp({
 
     app.post('/api/agent', visitorLimit, validateQuery, dailyLimit, async (req, res) => {
         try {
-            const { text, sources, compared } = await agent.chat(res.locals.query);
-            res.json({ response: text, sources, compared });
+            const { text, sources, compared, notes } = await agent.chat(res.locals.query);
+            res.json({ response: text, sources, compared, notes });
         } catch (error) {
             if (error instanceof AgentError) return res.status(error.status).json({ error: error.message });
             console.error('Agent error:', error);

@@ -36,7 +36,12 @@ class TacticoAgent {
         if (!response.ok || typeof data.response !== 'string') {
             return `⚠️ ${escapeHtml(data.error || 'Something went wrong. Please try again.')}`;
         }
-        return this.formatResponse(data.response) + this.formatCardLink(data.compared) + this.formatSources(data.sources);
+        return [
+            this.formatResponse(data.response),
+            this.formatCardLink(data.compared),
+            this.formatNotes(data.notes),
+            this.formatSources(data.sources)
+        ].join('');
     }
 
     formatResponse(text) {
@@ -53,6 +58,11 @@ class TacticoAgent {
         const { names: [a, b], competition } = compared;
         const link = `compare.html?${new URLSearchParams({ a, b, ...(competition && { in: competition }) })}`;
         return `<br><a class="answer-card-link" href="${escapeHtml(link)}">See the comparison card</a>`;
+    }
+
+    /** What a ranking leaves out, stated by the server rather than the AI. */
+    formatNotes(notes) {
+        return (notes ?? []).map(note => `<div class="answer-note">Note: ${escapeHtml(note)}</div>`).join('');
     }
 
     /** Where the figures came from, stated by the server rather than the AI. */

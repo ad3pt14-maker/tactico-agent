@@ -137,3 +137,11 @@ test('names the two players when an answer compared them', async () => {
     assert.equal(await compared(['Yamal', 'Saka', 'Kane']), null);
     assert.equal(await compared(['Yamal', 'Nobody']), null);
 });
+
+test('passes on who a ranking left out, once', async () => {
+    const ranking = calls(['search_players', { sort_by: 'xg', competition: 'Ligue 1 2025/26' }]);
+    const { notes } = await scripted([ranking, ranking, says('ok')]).agent.chat('hi');
+    assert.equal(notes.length, 1);
+    assert.match(notes[0], /left out because the data has no xG for them/);
+    assert.deepEqual((await scripted([says('ok')]).agent.chat('hi')).notes, []);
+});

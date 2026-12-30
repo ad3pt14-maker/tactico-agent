@@ -14,8 +14,9 @@ const SYSTEM_PROMPT = [
     'If the tools return an error or nothing, say plainly what the data cannot answer.',
     'If they return did_you_mean, ask which player was meant.',
     `The data covers only: ${playerStore.coverage}. Say so when a question is about anything else.`,
+    '"Last season" means 2025/26, the latest season in the data.',
     'Say which competition and season the figures are from, and never add figures from different competitions together.',
-    'Market values are in millions of euros as of June 2026. xG and xA exist only where the tools return them, and pass on any note about players left out.',
+    'Market values are in millions of euros as of June 2026. xG and xA exist only where the tools return them, and visitors already see any left_out message, so do not repeat it.',
     'Stats ending in _per_90 are per 90 minutes. All other stats are totals, so never call them per 90.',
     ...(playerStore.has('age') ? ['Treat "young" as 21 or under unless told otherwise, and say so.'] : []),
     'Be concise. Use short sentences or "- " bullets, never tables or headings.'
@@ -74,18 +75,25 @@ export function createAgent({
             { role: 'user', content: query }
         ];
         const used = new Set();
+        const notes = new Set();
         let compared = null;
         for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
             const allowTools = round < MAX_TOOL_ROUNDS;
             const message = await complete(model, messages, deadline, allowTools);
             if (!allowTools || !message.tool_calls?.length) {
                 if (!message.content?.trim()) throw new Error('empty answer');
-                return { text: message.content.trim(), sources: used.size ? playerStore.sourcesFor([...used]) : [], compared };
+                return {
+                    text: message.content.trim(),
+                    sources: used.size ? playerStore.sourcesFor([...used]) : [],
+                    compared,
+                    notes: [...notes]
+                };
             }
             messages.push(message);
             for (const call of message.tool_calls) {
                 const result = runTool(call.function?.name, call.function?.arguments);
                 for (const competition of competitionsIn(result)) used.add(competition);
+                if (result.left_out) notes.add(result.left_out);
                 // Two players compared: the page can link to their card.
                 if (result.leaders && result.players.length === 2) {
                     compared = { names: result.players.map(p => p.name), competition: result.competition };
@@ -96,7 +104,7 @@ export function createAgent({
     }
 
     return {
-        /** Answers with { text, sources, compared }, moving to the next model whenever one fails. */
+        /** Answers with { text, sources, compared, notes }, moving to the next model whenever one fails. */
         async chat(query) {
             const deadline = Date.now() + totalTimeoutMs;
             for (const model of await getModels()) {

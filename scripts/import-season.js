@@ -18,7 +18,7 @@ import { normalise } from '../services/names.js';
 
 const TRANSFERMARKT_URL = 'https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data';
 const FPL_URL = 'https://raw.githubusercontent.com/olbauday/FPL-Core-Insights/HEAD/data/2025-2026';
-const SOFASCORE_URL = 'https://raw.githubusercontent.com/m-mahadi/top5-football-dataset/HEAD/data/master/player_seasons.csv';
+const SOFASCORE_URL = 'https://raw.githubusercontent.com/m-mahadi/top5-football-dataset/HEAD/data/clean/sofascore_player_seasons.csv';
 const SEASON = '2025';
 const MIN_MINUTES_FOR_RATES = 90;
 
@@ -93,7 +93,8 @@ const SAME_PLAYER = {
     'Vitaliy Mykolenko': 'Vitalii Mykolenko',
     'Zeki Amdouni': 'Mohamed Amdouni'
 };
-const FPL_SPELLINGS = { 'Yegor Yarmolyuk': 'yarmoliuk' };
+// Names that share no word with the xG sources' spelling.
+const KNOWN_SPELLINGS = { 'Yegor Yarmolyuk': 'yarmoliuk', 'Alfonso Espino': 'pacha' };
 
 // Sofascore's leagues, as its copy names them.
 const SOFASCORE_LEAGUES = {
@@ -150,25 +151,31 @@ export function matchTournamentPlayers(players, tournamentPlayers) {
     return matches;
 }
 
+/** Club names overlap: "Olympique Lyonnais" is "Olympique Lyon". */
+const COMMON_CLUB_WORDS = new Set(['real', 'stade', 'olympique', 'borussia']);
+const clubWords = club => words(club.replace("M'gladbach", 'Mönchengladbach')).filter(w => w.length > 3 && !COMMON_CLUB_WORDS.has(w));
+const sameClub = (a, b) => clubWords(a).some(x => clubWords(b).some(y => x.includes(y) || y.includes(x)));
+
 /**
- * The same player in a source of expected goals: goals and minutes must agree, and the name must too.
- * A name spelt differently still counts when nobody else has that birth year, goals and minutes.
+ * The same player in a source of expected goals: the name, the minutes and the goals must agree.
+ * Sources sometimes credit a goal differently, so the same club and nearly equal minutes can stand in for the goals.
  */
 export function matchExpected(player, record, expectedPlayers) {
     const own = new Set([player.name, ...(player.aliases ?? [])].flatMap(words));
     const gap = p => Math.abs(p.minutes - record.minutes);
-    const shared = p => p.names.filter(w => own.has(w) || w === FPL_SPELLINGS[player.name]).length;
-
-    // One shared word is weak evidence (there are two Vitinhas), so the minutes must be closer.
-    const allowed = p => (shared(p) > 1 ? 90 : Math.max(15, record.minutes * 0.04));
-    const sameGoals = expectedPlayers.filter(p => p.goals === record.stats.goals);
-    const named = sameGoals
-        .filter(p => shared(p) && gap(p) <= allowed(p))
-        .sort((a, b) => shared(b) - shared(a) || gap(a) - gap(b));
-    if (named.length) return named[0];
-
-    const alike = sameGoals.filter(p => p.born && p.born === player.born?.slice(0, 4) && gap(p) <= 10);
-    return alike.length === 1 ? alike[0] : null;
+    const shared = p => p.names.filter(w => own.has(w) || w === KNOWN_SPELLINGS[player.name]).length;
+    const agrees = p => {
+        const atClub = p.club && sameClub(p.club, record.club);
+        if (p.goals !== record.stats.goals) return atClub && record.minutes >= 450 && gap(p) <= 20;
+        // One shared word is weak evidence (there are two Vitinhas), so the minutes must be closer and the club the same.
+        return shared(p) > 1
+            ? gap(p) <= 90
+            : gap(p) <= Math.max(20, record.minutes * 0.04) && (!p.club || atClub);
+    };
+    const wrongGoals = p => Number(p.goals !== record.stats.goals);
+    return expectedPlayers
+        .filter(p => shared(p) && agrees(p))
+        .sort((a, b) => wrongGoals(a) - wrongGoals(b) || shared(b) - shared(a) || gap(a) - gap(b))[0] ?? null;
 }
 
 async function* rows(url) {
@@ -202,28 +209,27 @@ async function loadPremierLeagueExpected() {
     });
 }
 
-/** Sofascore's figures by competition. Players who moved within a league have a row per club, each with the full total. */
+/** Sofascore's figures by competition. The copy lists a player who changed league in only one of them. */
 async function loadSofascore() {
-    const found = new Map(Object.values(SOFASCORE_LEAGUES).map(name => [name, new Map()]));
+    const found = new Map(Object.values(SOFASCORE_LEAGUES).map(name => [name, []]));
     const kept = await readAll(SOFASCORE_URL, row =>
-        row.season_label === '2025/26' && SOFASCORE_LEAGUES[row.league] && Number(row.ss_minutesPlayed) > 0);
+        row.season === '2526' && SOFASCORE_LEAGUES[row.league] && Number(row.minutesPlayed) > 0);
     for (const row of kept) {
-        // Sofascore leaves xG and xA empty for players who never had a shot or a chance to count.
-        const noShots = Number(row.ss_totalShots) === 0 && Number(row.fb_sh) === 0;
         const value = (text, ifEmpty) => (text === '' ? ifEmpty : Number(text));
-        found.get(SOFASCORE_LEAGUES[row.league]).set(`${row.player} ${row.born}`, {
+        found.get(SOFASCORE_LEAGUES[row.league]).push({
             names: words(row.player),
-            born: row.born.slice(0, 4),
-            goals: Number(row.ss_goals),
-            minutes: Number(row.ss_minutesPlayed),
+            club: row.team,
+            goals: Number(row.goals),
+            minutes: Number(row.minutesPlayed),
             stats: {
-                xg: value(row.ss_expectedGoals, noShots ? 0 : null),
-                xa: value(row.ss_expectedAssists, null),
-                dribbles: value(row.ss_successfulDribbles, null)
+                // Sofascore leaves xG empty for players who never had a shot.
+                xg: value(row.expectedGoals, Number(row.totalShots) === 0 ? 0 : null),
+                xa: value(row.expectedAssists, null),
+                dribbles: value(row.successfulDribbles, null)
             }
         });
     }
-    return new Map([...found].map(([name, players]) => [name, [...players.values()]]));
+    return found;
 }
 
 async function loadSeason() {

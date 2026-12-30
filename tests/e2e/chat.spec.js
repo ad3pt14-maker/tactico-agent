@@ -23,6 +23,12 @@ test('answers a quick prompt', async ({ page }) => {
     await expect(lastReply(page).locator('.answer-source')).toHaveText('Source: StatsBomb: Euro 2024.');
 });
 
+test('says when a ranking leaves players out', async ({ page }) => {
+    await ask(page, 'rank');
+    await expect(lastReply(page).locator('.answer-note'))
+        .toHaveText('Note: 2 players who fit are left out because the data has no xG for them.');
+});
+
 test('answers a typed question on Enter', async ({ page }) => {
     await page.fill('#agent-input', 'find me creative players');
     await page.keyboard.press('Enter');
