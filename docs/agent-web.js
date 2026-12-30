@@ -36,16 +36,24 @@ class TacticoAgent {
         if (!response.ok || typeof data.response !== 'string') {
             return `⚠️ ${escapeHtml(data.error || 'Something went wrong. Please try again.')}`;
         }
-        return this.formatResponse(data.response);
+        return this.formatResponse(data.response) + this.formatSource(data.source);
     }
 
     formatResponse(text) {
         const html = escapeHtml(text)
+            .replace(/^\s*[-*] /gm, '• ')
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[^*])\*([^*\s][^*\n]*?)\*/g, '$1<em>$2</em>')
             .replace(/\n/g, '<br>');
         return `<strong>🤖 AI ANALYSIS</strong><br>${html}`;
     }
+
+    /** Where the figures came from, stated by the server rather than the AI. */
+    formatSource(source) {
+        if (!source) return '';
+        return `<div class="answer-source">Source: ${escapeHtml(source.name)}. ${escapeHtml(source.note)}</div>`;
+    }
 }
 
 window.TacticoAgent = TacticoAgent;
+window.API_BASE_URL = API_BASE_URL;

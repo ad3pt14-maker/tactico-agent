@@ -31,7 +31,7 @@
                         <span class="status-dot"></span>
                         Tactico Scout AI
                     </div>
-                    <span class="badge-pro">DEMO MODE</span>
+                    <span class="badge-pro" id="sample-badge" hidden>SAMPLE DATA</span>
                 </div>
 
                 <div class="chat-window" id="chat-output">
@@ -62,46 +62,35 @@
                 </div>
             </div>
 
-            <!-- Feature 1: Live Analysis -->
+            <!-- Feature 1: What the answers are based on -->
             <div class="card data-card">
-                <h2>Live Match Engine</h2>
+                <h2>The Data</h2>
                 <div class="stat-display">
-                    <span class="label">Total Matches Indexed</span>
-                    <span class="value" id="total-matches">12,450</span>
+                    <span class="label">Players</span>
+                    <span class="value" id="player-count">–</span>
                 </div>
-                <div class="live-ticker">
-                    <div class="pulsing-dot"></div>
-                    <span id="current-match">Analyzing: Arsenal vs Liverpool...</span>
-                </div>
+                <p class="data-note" id="data-source">Loading…</p>
             </div>
 
             <!-- Feature 2: Player Stats -->
-            <div class="card highlight-card">
+            <div class="card highlight-card" id="spotlight-card" hidden>
                 <h2>Player Spotlight</h2>
                 <div class="player-header">
-                    <div class="player-name">Lamine Yamal</div>
-                    <div class="player-meta">
-                        <span class="pill">🇪🇸 Spain</span>
-                        <span class="pill">17 yo</span>
-                        <span class="pill">FC Barcelona</span>
-                    </div>
+                    <div class="player-name" id="spotlight-name"></div>
+                    <div class="player-meta" id="spotlight-meta"></div>
                 </div>
 
                 <div class="player-stat-grid">
                     <div class="stat-item">
-                        <span class="stat-label">xG</span>
-                        <span class="stat-value">0.45</span>
+                        <span class="stat-label">xG per 90</span>
+                        <span class="stat-value" id="spotlight-xg"></span>
                     </div>
                     <div class="stat-item">
-                        <span class="stat-label">xAssists</span>
-                        <span class="stat-value">0.82</span>
+                        <span class="stat-label">xA per 90</span>
+                        <span class="stat-value" id="spotlight-xa"></span>
                     </div>
                 </div>
-                <div class="trend-indicator">
-                    <div class="indicator"></div> <span class="status">Market Value Rising</span>
-                </div>
             </div>
-
 
             <!-- Feature 3: Business CTA -->
             <div class="card cta-card">

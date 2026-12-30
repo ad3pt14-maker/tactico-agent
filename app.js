@@ -4,9 +4,11 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { AgentError } from './services/openrouter.js';
+import { playerStore } from './services/players.js';
 
 const DOCS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'docs');
 const MAX_QUERY_LENGTH = 500;
+const SPOTLIGHT_PLAYER = 'Lamine Yamal';
 const DEFAULT_ORIGINS = ['https://ad3pt14-maker.github.io'];
 
 /** Builds the web app. `agent` is null when the AI service isn't configured. */
@@ -24,6 +26,15 @@ export function createApp({
 
     app.get('/api/health', (req, res) => {
         res.json({ status: 'ok', services: { openrouter: !!agent } });
+    });
+
+    // What the landing page says about the data, so it always matches the chat.
+    app.get('/api/overview', (req, res) => {
+        res.json({
+            source: playerStore.source,
+            playerCount: playerStore.count,
+            spotlight: playerStore.find(SPOTLIGHT_PLAYER).player ?? null
+        });
     });
 
     const visitorLimit = rateLimit({
@@ -58,7 +69,8 @@ export function createApp({
 
     app.post('/api/agent', visitorLimit, validateQuery, dailyLimit, async (req, res) => {
         try {
-            res.json({ response: await agent.chat(res.locals.query) });
+            const { text, usedData } = await agent.chat(res.locals.query);
+            res.json({ response: text, source: usedData ? playerStore.source : null });
         } catch (error) {
             if (error instanceof AgentError) return res.status(error.status).json({ error: error.message });
             console.error('Agent error:', error);
