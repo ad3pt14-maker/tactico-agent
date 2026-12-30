@@ -84,13 +84,13 @@ test('reports a clear error when every model fails', async () => {
 
 test('answers every lookup when the AI asks for two players at once', async () => {
     const { agent, requests } = scripted([
-        calls(['get_player', { name: 'Salah' }], ['get_player', { name: 'Saka' }]),
-        says('Salah scores more')
+        calls(['get_player', { name: 'Yamal' }], ['get_player', { name: 'Saka' }]),
+        says('Yamal creates more')
     ]);
-    assert.equal((await agent.chat('Salah vs Saka')).text, 'Salah scores more');
+    assert.equal((await agent.chat('Yamal vs Saka')).text, 'Yamal creates more');
     const results = requests[1].messages.filter(m => m.role === 'tool');
     assert.deepEqual(results.map(r => r.tool_call_id), ['call_0', 'call_1']);
-    assert.match(results[0].content, /Mohamed Salah/);
+    assert.match(results[0].content, /Lamine Yamal/);
     assert.match(results[1].content, /Bukayo Saka/);
 });
 
@@ -128,7 +128,7 @@ test('says whether the answer used the player data', async () => {
 test('names the two players when an answer compared them', async () => {
     const compared = async names =>
         (await scripted([calls(['compare_players', { names }]), says('ok')]).agent.chat('hi')).compared;
-    assert.deepEqual(await compared(['Mo Salah', 'Saka']), ['Mohamed Salah', 'Bukayo Saka']);
-    assert.equal(await compared(['Salah', 'Saka', 'Kane']), null);
-    assert.equal(await compared(['Salah', 'Nobody']), null);
+    assert.deepEqual(await compared(['Yamal', 'Saka']), ['Lamine Yamal', 'Bukayo Saka']);
+    assert.equal(await compared(['Yamal', 'Saka', 'Kane']), null);
+    assert.equal(await compared(['Yamal', 'Nobody']), null);
 });

@@ -4,20 +4,23 @@ const WIDTH = 480;
 const MARGIN = 30;
 const GAP = 10; // Between the centre line and each bar
 const ROW_HEIGHT = 72;
-const HEADER_HEIGHT = 190;
-const FOOTER_HEIGHT = 80;
+const HEADER_HEIGHT = 200;
+const FOOTER_HEIGHT = 110;
 const BAR_LENGTH = WIDTH / 2 - MARGIN - GAP;
 const COLOURS = { a: '#22c55e', b: '#60a5fa', track: '#27272a', text: '#ffffff', muted: '#a1a1aa' };
 const STAT_LABELS = {
     goals: 'Goals',
     assists: 'Assists',
+    xg: 'xG',
+    xa: 'xA',
     xg_per_90: 'xG per 90',
     xa_per_90: 'xA per 90',
     dribbles_per_90: 'Dribbles per 90'
 };
 
 const byId = id => document.getElementById(id);
-const show = (stat, value) => stat.endsWith('_per_90') ? value.toFixed(2) : String(value);
+const COUNTS = ['goals', 'assists'];
+const show = (stat, value) => COUNTS.includes(stat) ? String(value) : value.toFixed(2);
 const labelFor = stat => STAT_LABELS[stat] ?? stat.replace(/_/g, ' ');
 
 function svg(tag, attributes = {}, text) {
@@ -27,7 +30,7 @@ function svg(tag, attributes = {}, text) {
     return element;
 }
 
-function drawCard({ players: [a, b], leaders, source }) {
+function drawCard({ players: [a, b], leaders, source }, logo) {
     const stats = Object.keys(leaders);
     const height = HEADER_HEIGHT + stats.length * ROW_HEIGHT + FOOTER_HEIGHT;
     const summary = stats
@@ -56,7 +59,7 @@ function drawCard({ players: [a, b], leaders, source }) {
         // Long names shrink to fit their half of the card.
         const size = Math.min(23, Math.floor(300 / player.name.length));
         text(player.name, x, 102, size, { fill: colour, 'text-anchor': anchor, 'font-weight': 700 });
-        const facts = [player.club, player.position].filter(Boolean);
+        const facts = [player.team ?? player.club, player.position, player.minutes != null && `${player.minutes} minutes`].filter(Boolean);
         facts.forEach((fact, i) => text(fact, x, 128 + i * 21, 15, { fill: COLOURS.muted, 'text-anchor': anchor }));
     }
 
@@ -82,9 +85,34 @@ function drawCard({ players: [a, b], leaders, source }) {
         }
     });
 
-    text(`Source: ${source.name}`, WIDTH / 2, height - 46, 14, { fill: COLOURS.muted, 'text-anchor': 'middle' });
+    if (logo) {
+        // The logo has its own colours, so it sits on white.
+        const logoWidth = 130;
+        const logoHeight = logoWidth * logo.height / logo.width;
+        const top = height - 88;
+        card.append(svg('rect', { x: (WIDTH - logoWidth) / 2 - 12, y: top - 8, width: logoWidth + 24, height: logoHeight + 16, rx: 6, fill: '#ffffff' }));
+        card.append(svg('image', { href: logo.data, x: (WIDTH - logoWidth) / 2, y: top, width: logoWidth, height: logoHeight }));
+    } else {
+        text(`Source: ${source.name}`, WIDTH / 2, height - 46, 14, { fill: COLOURS.muted, 'text-anchor': 'middle' });
+    }
     text(source.note, WIDTH / 2, height - 25, 13, { fill: COLOURS.muted, 'text-anchor': 'middle' });
     return card;
+}
+
+/** Reads the source's logo into the page, because a saved image can't load other files. */
+async function loadLogo(path) {
+    if (!path) return null;
+    const blob = await (await fetch(path)).blob();
+    const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+    const image = new Image();
+    image.src = data;
+    await image.decode();
+    return { data, width: image.width, height: image.height };
 }
 
 function showMessage(message) {
@@ -102,12 +130,14 @@ async function compare(a, b) {
         const data = await response.json();
         if (request !== latest) return;
         if (!response.ok) return showMessage(data.error);
+        const logo = await loadLogo(data.source.logo);
+        if (request !== latest) return;
 
         const [first, second] = data.players.map(p => p.name);
         byId('player-a').value = first;
         byId('player-b').value = second;
         document.title = `${first} vs ${second} - Tactico AI`;
-        byId('compare-card').replaceChildren(drawCard(data));
+        byId('compare-card').replaceChildren(drawCard(data, logo));
         byId('compare-result').hidden = false;
         showMessage('');
     } catch (error) {

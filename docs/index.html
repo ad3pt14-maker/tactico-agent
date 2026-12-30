@@ -19,8 +19,7 @@
         <header>
             <div class="logo">⚽ TACTICO.AI</div>
             <h1>Unlock the Pitch.</h1>
-            <p class="subtitle">Next-gen performance insights for clubs, agents, journalists, and betting intelligence.
-            </p>
+            <p class="subtitle">Ask about players from Euro 2024 and Copa América 2024. The numbers come from real match data.</p>
         </header>
 
         <main>
@@ -31,7 +30,6 @@
                         <span class="status-dot"></span>
                         Tactico Scout AI
                     </div>
-                    <span class="badge-pro" id="sample-badge" hidden>SAMPLE DATA</span>
                 </div>
 
                 <div class="chat-window" id="chat-output">
@@ -46,8 +44,8 @@
                 <!-- Quick Prompts (Meta-style) -->
                 <div class="quick-prompts">
                     <button class="pill-btn" onclick="sendQuick('Stats: Lamine Yamal')">⚡ Lamine Yamal Stats</button>
-                    <button class="pill-btn" onclick="sendQuick('Compare: Salah vs Saka')">⚖️ Salah vs Saka</button>
-                    <button class="pill-btn" onclick="sendQuick('Scout: Young Strikers')">🔍 Scout Strikers</button>
+                    <button class="pill-btn" onclick="sendQuick('Compare: Yamal vs Saka')">⚖️ Yamal vs Saka</button>
+                    <button class="pill-btn" onclick="sendQuick('Top strikers by xG per 90')">🔍 Top Strikers</button>
                 </div>
 
                 <div class="chat-input-area">
@@ -70,6 +68,7 @@
                     <span class="value" id="player-count">–</span>
                 </div>
                 <p class="data-note" id="data-source">Loading…</p>
+                <a class="source-link" id="source-link" hidden><img id="source-logo" alt=""></a>
             </div>
 
             <!-- Feature 2: Player Stats -->
@@ -92,14 +91,11 @@
                 </div>
             </div>
 
-            <!-- Feature 3: Business CTA -->
+            <!-- Feature 3: Comparison card -->
             <div class="card cta-card">
-                <h2>Eco-System</h2>
-                <p>Empowering decision makers across the industry.</p>
-                <div class="tags">
-                    <span>Scouts</span> • <span>Media</span> • <span>Betting</span>
-                </div>
-                <button>Request Demo</button>
+                <h2>Compare Players</h2>
+                <p>Put two players side by side and share the card.</p>
+                <a class="button" href="compare.html">Make a card</a>
             </div>
         </main>
     </div>

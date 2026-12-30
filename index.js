@@ -1,4 +1,4 @@
-/** Tactico in the terminal: `node index.js "compare Salah and Saka"`, or no question for a chat. */
+/** Tactico in the terminal: `node index.js "compare Yamal and Saka"`, or no question for a chat. */
 import 'dotenv/config';
 import readline from 'readline/promises';
 import { createAgent, AgentError } from './services/openrouter.js';

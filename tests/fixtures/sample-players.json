@@ -1,0 +1,481 @@
+{
+  "source": {
+    "name": "Sample data",
+    "note": "Made-up numbers for demonstration, not real statistics.",
+    "sample": true
+  },
+  "players": [
+    {
+      "name": "Erling Haaland",
+      "aliases": [],
+      "club": "Manchester City",
+      "position": "Striker",
+      "nationality": "Norway",
+      "age": 24,
+      "market_value_m": 180,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 25,
+        "assists": 5,
+        "xg_per_90": 1.1,
+        "xa_per_90": 0.15,
+        "dribbles_per_90": 0.4
+      },
+      "styles": [
+        "finisher",
+        "physical",
+        "poacher",
+        "elite"
+      ]
+    },
+    {
+      "name": "Mohamed Salah",
+      "aliases": [
+        "Mo Salah"
+      ],
+      "club": "Liverpool FC",
+      "position": "Right Winger",
+      "nationality": "Egypt",
+      "age": 32,
+      "market_value_m": 55,
+      "contract_expires": 2025,
+      "stats": {
+        "goals": 18,
+        "assists": 10,
+        "xg_per_90": 0.75,
+        "xa_per_90": 0.4,
+        "dribbles_per_90": 1.5
+      },
+      "styles": [
+        "finisher",
+        "experienced",
+        "left-footed",
+        "world-class"
+      ]
+    },
+    {
+      "name": "Bukayo Saka",
+      "aliases": [],
+      "club": "Arsenal",
+      "position": "Right Winger",
+      "nationality": "England",
+      "age": 23,
+      "market_value_m": 140,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 14,
+        "assists": 11,
+        "xg_per_90": 0.45,
+        "xa_per_90": 0.5,
+        "dribbles_per_90": 2.1
+      },
+      "styles": [
+        "creative",
+        "left-footed",
+        "work-rate",
+        "elite"
+      ]
+    },
+    {
+      "name": "Kevin De Bruyne",
+      "aliases": [
+        "KDB"
+      ],
+      "club": "Manchester City",
+      "position": "Midfielder",
+      "nationality": "Belgium",
+      "age": 33,
+      "market_value_m": 50,
+      "contract_expires": 2025,
+      "stats": {
+        "goals": 4,
+        "assists": 18,
+        "xg_per_90": 0.15,
+        "xa_per_90": 0.85,
+        "dribbles_per_90": 1
+      },
+      "styles": [
+        "creative",
+        "passer",
+        "vision",
+        "experienced"
+      ]
+    },
+    {
+      "name": "Cole Palmer",
+      "aliases": [],
+      "club": "Chelsea",
+      "position": "Attacking Midfielder",
+      "nationality": "England",
+      "age": 22,
+      "market_value_m": 80,
+      "contract_expires": 2031,
+      "stats": {
+        "goals": 22,
+        "assists": 11,
+        "xg_per_90": 0.65,
+        "xa_per_90": 0.45,
+        "dribbles_per_90": 1.8
+      },
+      "styles": [
+        "creative",
+        "finisher",
+        "versatile",
+        "wonderkid"
+      ]
+    },
+    {
+      "name": "Alejandro Garnacho",
+      "aliases": [],
+      "club": "Manchester United",
+      "position": "Left Winger",
+      "nationality": "Argentina",
+      "age": 20,
+      "market_value_m": 45,
+      "contract_expires": 2028,
+      "stats": {
+        "goals": 9,
+        "assists": 5,
+        "xg_per_90": 0.38,
+        "xa_per_90": 0.22,
+        "dribbles_per_90": 2.8
+      },
+      "styles": [
+        "dribbler",
+        "speed",
+        "inverted-winger",
+        "young"
+      ]
+    },
+    {
+      "name": "Lamine Yamal",
+      "aliases": [],
+      "club": "FC Barcelona",
+      "position": "Right Winger",
+      "nationality": "Spain",
+      "age": 17,
+      "market_value_m": 150,
+      "contract_expires": 2026,
+      "stats": {
+        "goals": 6,
+        "assists": 8,
+        "xg_per_90": 0.35,
+        "xa_per_90": 0.45,
+        "dribbles_per_90": 3.2
+      },
+      "styles": [
+        "wonderkid",
+        "creative",
+        "left-footed",
+        "dribbler",
+        "elite"
+      ]
+    },
+    {
+      "name": "Vinícius Jr",
+      "aliases": [
+        "Vinicius Junior",
+        "Vini Jr",
+        "Vini"
+      ],
+      "club": "Real Madrid",
+      "position": "Left Winger",
+      "nationality": "Brazil",
+      "age": 24,
+      "market_value_m": 180,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 15,
+        "assists": 12,
+        "xg_per_90": 0.6,
+        "xa_per_90": 0.5,
+        "dribbles_per_90": 4.1
+      },
+      "styles": [
+        "dribbler",
+        "explosive",
+        "creative",
+        "elite",
+        "ballon-dor"
+      ]
+    },
+    {
+      "name": "Jude Bellingham",
+      "aliases": [],
+      "club": "Real Madrid",
+      "position": "Midfielder",
+      "nationality": "England",
+      "age": 21,
+      "market_value_m": 180,
+      "contract_expires": 2029,
+      "stats": {
+        "goals": 19,
+        "assists": 10,
+        "xg_per_90": 0.55,
+        "xa_per_90": 0.3,
+        "dribbles_per_90": 2
+      },
+      "styles": [
+        "box-to-box",
+        "clutch",
+        "physical",
+        "elite",
+        "leader"
+      ]
+    },
+    {
+      "name": "Pedri",
+      "aliases": [],
+      "club": "FC Barcelona",
+      "position": "Midfielder",
+      "nationality": "Spain",
+      "age": 21,
+      "market_value_m": 80,
+      "contract_expires": 2026,
+      "stats": {
+        "goals": 4,
+        "assists": 5,
+        "xg_per_90": 0.15,
+        "xa_per_90": 0.35,
+        "dribbles_per_90": 1.2
+      },
+      "styles": [
+        "controller",
+        "technical",
+        "vision",
+        "young"
+      ]
+    },
+    {
+      "name": "Nico Williams",
+      "aliases": [],
+      "club": "Athletic Club",
+      "position": "Left Winger",
+      "nationality": "Spain",
+      "age": 22,
+      "market_value_m": 60,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 8,
+        "assists": 14,
+        "xg_per_90": 0.28,
+        "xa_per_90": 0.55,
+        "dribbles_per_90": 3.5
+      },
+      "styles": [
+        "dribbler",
+        "speed",
+        "creative",
+        "two-footed"
+      ]
+    },
+    {
+      "name": "Jamal Musiala",
+      "aliases": [],
+      "club": "Bayern Munich",
+      "position": "Attacking Midfielder",
+      "nationality": "Germany",
+      "age": 21,
+      "market_value_m": 130,
+      "contract_expires": 2026,
+      "stats": {
+        "goals": 12,
+        "assists": 8,
+        "xg_per_90": 0.45,
+        "xa_per_90": 0.35,
+        "dribbles_per_90": 3.8
+      },
+      "styles": [
+        "dribbler",
+        "technical",
+        "agile",
+        "elite"
+      ]
+    },
+    {
+      "name": "Florian Wirtz",
+      "aliases": [],
+      "club": "Bayer Leverkusen",
+      "position": "Attacking Midfielder",
+      "nationality": "Germany",
+      "age": 21,
+      "market_value_m": 130,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 11,
+        "assists": 15,
+        "xg_per_90": 0.4,
+        "xa_per_90": 0.6,
+        "dribbles_per_90": 2.5
+      },
+      "styles": [
+        "creative",
+        "vision",
+        "technical",
+        "elite"
+      ]
+    },
+    {
+      "name": "Harry Kane",
+      "aliases": [],
+      "club": "Bayern Munich",
+      "position": "Striker",
+      "nationality": "England",
+      "age": 31,
+      "market_value_m": 100,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 36,
+        "assists": 8,
+        "xg_per_90": 1.05,
+        "xa_per_90": 0.25,
+        "dribbles_per_90": 0.8
+      },
+      "styles": [
+        "finisher",
+        "playmaker",
+        "clinical",
+        "experienced"
+      ]
+    },
+    {
+      "name": "Lautaro Martínez",
+      "aliases": [],
+      "club": "Inter Milan",
+      "position": "Striker",
+      "nationality": "Argentina",
+      "age": 27,
+      "market_value_m": 110,
+      "contract_expires": 2026,
+      "stats": {
+        "goals": 24,
+        "assists": 6,
+        "xg_per_90": 0.85,
+        "xa_per_90": 0.2,
+        "dribbles_per_90": 1.2
+      },
+      "styles": [
+        "finisher",
+        "leader",
+        "work-rate",
+        "captain"
+      ]
+    },
+    {
+      "name": "Khvicha Kvaratskhelia",
+      "aliases": [
+        "Kvara"
+      ],
+      "club": "Napoli",
+      "position": "Left Winger",
+      "nationality": "Georgia",
+      "age": 23,
+      "market_value_m": 80,
+      "contract_expires": 2027,
+      "stats": {
+        "goals": 11,
+        "assists": 9,
+        "xg_per_90": 0.35,
+        "xa_per_90": 0.4,
+        "dribbles_per_90": 3.1
+      },
+      "styles": [
+        "dribbler",
+        "creative",
+        "unpredictable"
+      ]
+    },
+    {
+      "name": "Rafael Leão",
+      "aliases": [],
+      "club": "AC Milan",
+      "position": "Left Winger",
+      "nationality": "Portugal",
+      "age": 25,
+      "market_value_m": 90,
+      "contract_expires": 2028,
+      "stats": {
+        "goals": 9,
+        "assists": 10,
+        "xg_per_90": 0.32,
+        "xa_per_90": 0.38,
+        "dribbles_per_90": 4.5
+      },
+      "styles": [
+        "speed",
+        "dribbler",
+        "strong",
+        "counter-attack"
+      ]
+    },
+    {
+      "name": "Ousmane Dembélé",
+      "aliases": [],
+      "club": "PSG",
+      "position": "Right Winger",
+      "nationality": "France",
+      "age": 27,
+      "market_value_m": 60,
+      "contract_expires": 2028,
+      "stats": {
+        "goals": 6,
+        "assists": 14,
+        "xg_per_90": 0.25,
+        "xa_per_90": 0.7,
+        "dribbles_per_90": 4.2
+      },
+      "styles": [
+        "dribbler",
+        "creative",
+        "two-footed",
+        "speed"
+      ]
+    },
+    {
+      "name": "Endrick",
+      "aliases": [],
+      "club": "Real Madrid",
+      "position": "Striker",
+      "nationality": "Brazil",
+      "age": 18,
+      "market_value_m": 60,
+      "contract_expires": 2030,
+      "stats": {
+        "goals": 5,
+        "assists": 1,
+        "xg_per_90": 0.65,
+        "xa_per_90": 0.1,
+        "dribbles_per_90": 1.5
+      },
+      "styles": [
+        "wonderkid",
+        "powerful",
+        "finisher",
+        "left-footed"
+      ]
+    },
+    {
+      "name": "Arda Güler",
+      "aliases": [],
+      "club": "Real Madrid",
+      "position": "Attacking Midfielder",
+      "nationality": "Turkey",
+      "age": 19,
+      "market_value_m": 45,
+      "contract_expires": 2029,
+      "stats": {
+        "goals": 6,
+        "assists": 0,
+        "xg_per_90": 0.55,
+        "xa_per_90": 0.2,
+        "dribbles_per_90": 2.2
+      },
+      "styles": [
+        "wonderkid",
+        "technical",
+        "left-footed",
+        "creative"
+      ]
+    }
+  ]
+}

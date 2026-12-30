@@ -3,9 +3,13 @@ import { readFileSync } from 'fs';
 const dataset = JSON.parse(readFileSync(new URL('../data/players.json', import.meta.url), 'utf8'));
 
 const MAX_RESULTS = 10;
+// Fewest minutes for a player to appear in a ranking, unless the question sets its own.
+const RANKING_MINUTES = 180;
 const POSITION_GROUPS = {
     forward: ['striker', 'winger'],
-    attacker: ['striker', 'winger', 'attacking midfielder']
+    attacker: ['striker', 'winger', 'attacking midfielder'],
+    defender: ['back'],
+    keeper: ['goalkeeper']
 };
 // Letters that don't split into a base letter plus an accent.
 const SPECIAL_LETTERS = { ø: 'o', ł: 'l', đ: 'd', ð: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', þ: 'th' };
@@ -45,16 +49,20 @@ export function createPlayerStore({ source, players }) {
     const statNames = [...new Set(players.flatMap(p => Object.keys(p.stats)))];
     const styles = [...new Set(players.flatMap(p => p.styles ?? []))].sort();
 
+    // The data decides which filters exist: not every source has ages or clubs, for example.
+    const has = field => players.some(p => p[field] != null);
+
     const publicView = ({ aliases, ...player }) => player;
 
-    /** Players for whom every typed word matches a word of one of their names. */
+    /** Players for whom every typed word matches a word of one of their names, main names first. */
     function matching(query, sameWord) {
         const words = query.split(' ');
-        return index
-            .filter(({ names }) => names.some(name => {
-                const nameWords = name.split(' ');
-                return words.every(w => nameWords.some(n => sameWord(w, n)));
-            }))
+        const matches = nameList => nameList.some(name => {
+            const nameWords = name.split(' ');
+            return words.every(w => nameWords.some(n => sameWord(w, n)));
+        });
+        const byMainName = index.filter(({ names }) => matches(names.slice(0, 1)));
+        return (byMainName.length ? byMainName : index.filter(({ names }) => matches(names)))
             .map(entry => entry.player);
     }
 
@@ -69,6 +77,7 @@ export function createPlayerStore({ source, players }) {
         if (found.length === 1) return { player: publicView(found[0]) };
 
         const suggestions = found.length ? found : matching(query, (w, n) => w === n || isTypoOf(w, n));
+        suggestions.sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0)); // Regulars first.
         if (suggestions.length) return { did_you_mean: suggestions.slice(0, 5).map(p => p.name) };
         return { error: `"${name}" is not in the data.` };
     }
@@ -85,27 +94,32 @@ export function createPlayerStore({ source, players }) {
             problems.push(`${key} must be a number.`);
             return null;
         };
+        const missing = field => {
+            problems.push(`The data has no ${field.replace(/_/g, ' ')}, so it can't be used as a filter.`);
+        };
         const range = (field, minKey, maxKey) => {
             const min = number(minKey);
-            const max = number(maxKey);
+            const max = maxKey ? number(maxKey) : null;
             if (min === null && max === null) return;
-            if (!players.some(p => p[field] != null)) {
-                problems.push(`The data has no ${field.replace(/_/g, ' ')}, so it can't be used as a filter.`);
-                return;
-            }
+            if (!has(field)) return missing(field);
             tests.push(p => p[field] != null && (min === null || p[field] >= min) && (max === null || p[field] <= max));
         };
         const text = (key, matches) => {
             const wanted = normalise(filters[key] ?? '');
-            if (wanted) tests.push(p => matches(normalise(p[key] ?? ''), wanted));
+            if (!wanted) return;
+            if (!has(key)) return missing(key);
+            tests.push(p => matches(normalise(p[key] ?? ''), wanted));
         };
 
         range('age', 'min_age', 'max_age');
         range('market_value_m', 'min_market_value_m', 'max_market_value_m');
+        range('minutes', 'min_minutes');
+        text('team', (value, wanted) => value === wanted);
+        text('tournament', (value, wanted) => value.includes(wanted));
         text('club', (value, wanted) => value.includes(wanted));
         text('nationality', (value, wanted) => value === wanted);
         text('position', (value, wanted) => {
-            const singular = wanted.replace(/s$/, '');
+            const singular = wanted.replace(/s$/, '').replace(/\bcenter\b/, 'centre');
             return (POSITION_GROUPS[singular] ?? [singular]).some(position => value.includes(position));
         });
 
@@ -119,13 +133,20 @@ export function createPlayerStore({ source, players }) {
         if (sortBy && !statNames.includes(sortBy)) {
             problems.push(`Can't sort by "${sortBy}". Available stats: ${statNames.join(', ')}.`);
         }
+        // A substitute with one good game shouldn't top a ranking.
+        const rankingMinutes = sortBy && has('minutes') && !filters.min_minutes ? RANKING_MINUTES : null;
+        if (rankingMinutes) tests.push(p => p.minutes >= rankingMinutes);
         const limit = number('limit');
         if (problems.length) return { error: problems.join(' ') };
 
         const found = players.filter(p => tests.every(passes => passes(p)));
         if (sortBy) found.sort((a, b) => (b.stats[sortBy] ?? -Infinity) - (a.stats[sortBy] ?? -Infinity));
         const shown = Math.min(Math.max(Math.trunc(limit ?? 5), 1), MAX_RESULTS);
-        return { total_found: found.length, players: found.slice(0, shown).map(publicView) };
+        return {
+            total_found: found.length,
+            ...(rankingMinutes && { note: `Only players with at least ${rankingMinutes} minutes are ranked.` }),
+            players: found.slice(0, shown).map(publicView)
+        };
     }
 
     /** Two to four players side by side, with who leads each stat. */
@@ -158,7 +179,7 @@ export function createPlayerStore({ source, players }) {
     }
 
     const allNames = players.map(p => p.name).sort((a, b) => a.localeCompare(b));
-    return { source, names: allNames, count: players.length, statNames, styles, find, search, compare };
+    return { source, names: allNames, count: players.length, statNames, styles, has, find, search, compare };
 }
 
 export const playerStore = createPlayerStore(dataset);

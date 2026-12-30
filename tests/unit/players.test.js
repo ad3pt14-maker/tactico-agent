@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayerStore, playerStore } from '../../services/players.js';
-import { runTool } from '../../services/tools.js';
+import { readFileSync } from 'fs';
+import { createPlayerStore, playerStore as realStore } from '../../services/players.js';
+import { describeTools, runTool } from '../../services/tools.js';
+
+// Made-up players that have every field, including ages and market values.
+const playerStore = createPlayerStore(
+    JSON.parse(readFileSync(new URL('../fixtures/sample-players.json', import.meta.url), 'utf8'))
+);
 
 const names = result => result.players.map(p => p.name);
 
@@ -91,4 +97,53 @@ test('tools never crash on odd input', () => {
             assert.equal(typeof runTool(name, args), 'object');
         }
     }
+});
+
+test('ranks only players with enough minutes, and says so', () => {
+    const store = createPlayerStore({
+        source: {},
+        players: [
+            { name: 'Sub', minutes: 95, stats: { xg: 2 } },
+            { name: 'Starter', minutes: 400, stats: { xg: 1 } }
+        ]
+    });
+    const ranked = store.search({ sort_by: 'xg' });
+    assert.deepEqual(names(ranked), ['Starter']);
+    assert.match(ranked.note, /180 minutes/);
+    assert.deepEqual(names(store.search({ sort_by: 'xg', min_minutes: 90 })), ['Sub', 'Starter']);
+    assert.equal(store.search({}).total_found, 2);
+});
+
+test('offers the AI only the filters the data supports', () => {
+    const filters = store => Object.keys(
+        describeTools(store).find(t => t.function.name === 'search_players').function.parameters.properties
+    );
+    assert.ok(filters(playerStore).includes('max_age'));
+    assert.ok(filters(playerStore).includes('styles'));
+    for (const absent of ['max_age', 'max_market_value_m', 'styles', 'club']) {
+        assert.ok(!filters(realStore).includes(absent));
+    }
+    assert.ok(filters(realStore).includes('team'));
+});
+
+test('real data: finds players by the names people type', () => {
+    for (const [typed, expected] of [
+        ['Yamal', 'Lamine Yamal'], ['kane', 'Harry Kane'], ['Mbappe', 'Kylian Mbappé'], ['Messi', 'Lionel Messi'],
+        ['Vini Jr', 'Vinícius Júnior'], ['Rodri', 'Rodri'], ['Pedri', 'Pedri'], ['Ronaldo', 'Cristiano Ronaldo'],
+        ['KDB', 'Kevin De Bruyne'], ['Kvaratskhelia', 'Khvicha Kvaratskhelia'], ['Dani Olmo', 'Dani Olmo'],
+        ['Mac Allister', 'Alexis Mac Allister']
+    ]) {
+        assert.equal(realStore.find(typed).player?.name, expected, typed);
+    }
+});
+
+// Published: Euro 2024 had 117 goals, 10 of them own goals. Copa América 2024 had 70, one an own goal.
+test('real data: goals and assists match the published totals', () => {
+    const { players } = JSON.parse(readFileSync(new URL('../../data/players.json', import.meta.url), 'utf8'));
+    const goals = name => players.filter(p => p.tournament === name).reduce((sum, p) => sum + p.stats.goals, 0);
+    assert.equal(goals('Euro 2024'), 107);
+    assert.equal(goals('Copa América 2024'), 69);
+    assert.equal(realStore.find('Lautaro Martínez').player.stats.goals, 5);
+    assert.equal(realStore.find('James Rodríguez').player.stats.assists, 6);
+    assert.equal(realStore.find('Harry Kane').player.minutes, 603);
 });
