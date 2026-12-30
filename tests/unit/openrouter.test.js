@@ -44,7 +44,7 @@ test('needs an API key', () => {
 
 test('returns a plain answer', async () => {
     const { agent } = scripted([says(' Hello ')]);
-    assert.equal(await agent.chat('hi'), 'Hello');
+    assert.equal((await agent.chat('hi')).text, 'Hello');
 });
 
 for (const [label, failure] of [
@@ -58,7 +58,7 @@ for (const [label, failure] of [
 ]) {
     test(`moves to the next model when one ${label}`, async () => {
         const { agent, requests } = scripted([failure, says('ok')]);
-        assert.equal(await agent.chat('hi'), 'ok');
+        assert.equal((await agent.chat('hi')).text, 'ok');
         assert.deepEqual(requests.map(r => r.model), ['one', 'two']);
     });
 }
@@ -84,10 +84,10 @@ test('reports a clear error when every model fails', async () => {
 
 test('answers every lookup when the AI asks for two players at once', async () => {
     const { agent, requests } = scripted([
-        calls(['get_player_stats', { name: 'Salah' }], ['get_player_stats', { name: 'Saka' }]),
+        calls(['get_player', { name: 'Salah' }], ['get_player', { name: 'Saka' }]),
         says('Salah scores more')
     ]);
-    assert.equal(await agent.chat('Salah vs Saka'), 'Salah scores more');
+    assert.equal((await agent.chat('Salah vs Saka')).text, 'Salah scores more');
     const results = requests[1].messages.filter(m => m.role === 'tool');
     assert.deepEqual(results.map(r => r.tool_call_id), ['call_0', 'call_1']);
     assert.match(results[0].content, /Mohamed Salah/);
@@ -96,7 +96,7 @@ test('answers every lookup when the AI asks for two players at once', async () =
 
 test('hands bad lookups back to the AI instead of failing', async () => {
     const { agent, requests } = scripted([
-        calls(['get_player_stats', '{bad'], ['nope', {}], ['get_player_stats', { name: 'Nobody' }]),
+        calls(['get_player', '{bad'], ['nope', {}], ['get_player', { name: 'Nobody' }]),
         says('ok')
     ]);
     await agent.chat('hi');
@@ -106,9 +106,9 @@ test('hands bad lookups back to the AI instead of failing', async () => {
 });
 
 test('stops looking things up after four rounds and asks for an answer', async () => {
-    const lookup = calls(['get_player_stats', { name: 'Saka' }]);
+    const lookup = calls(['get_player', { name: 'Saka' }]);
     const { agent, requests } = scripted([lookup, lookup, lookup, lookup, says('done')]);
-    assert.equal(await agent.chat('hi'), 'done');
+    assert.equal((await agent.chat('hi')).text, 'done');
     assert.deepEqual(requests.map(r => r.tool_choice), ['auto', 'auto', 'auto', 'auto', 'none']);
 });
 
@@ -116,4 +116,11 @@ test('gives up at the overall time limit', async () => {
     const { agent, requests } = scripted([says('late')], { totalTimeoutMs: 0 });
     await assert.rejects(agent.chat('hi'), AgentError);
     assert.equal(requests.length, 0);
+});
+
+test('says whether the answer used the player data', async () => {
+    const usedData = async replies => (await scripted(replies).agent.chat('hi')).usedData;
+    assert.equal(await usedData([says('Hello')]), false);
+    assert.equal(await usedData([calls(['get_player', { name: 'Nobody' }]), says('Not found')]), false);
+    assert.equal(await usedData([calls(['get_player', { name: 'Saka' }]), says('ok')]), true);
 });

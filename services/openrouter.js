@@ -8,9 +8,13 @@ const TOTAL_TIMEOUT_MS = 60_000;
 
 const SYSTEM_PROMPT = [
     'You are Tactico, a football scouting assistant.',
-    'Use the tools for every fact about a player. To compare players, look up each one.',
-    'Only state figures the tools returned. If they have no answer, say so plainly.',
-    'Be concise.'
+    'Use the tools for every fact about a player, and compare_players for comparisons.',
+    'Only state figures the tools returned, never figures from memory.',
+    'If the tools return an error or nothing, say plainly what the data cannot answer.',
+    'If they return did_you_mean, ask which player was meant.',
+    'Treat "young" as 21 or under unless told otherwise, and say so.',
+    'Market values are in millions of euros.',
+    'Be concise. Use short sentences or "- " bullets, never tables or headings.'
 ].join(' ');
 
 /** An error whose message is safe to show to visitors. */
@@ -61,26 +65,25 @@ export function createAgent({
             { role: 'system', content: SYSTEM_PROMPT },
             { role: 'user', content: query }
         ];
+        let usedData = false;
         for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
             const allowTools = round < MAX_TOOL_ROUNDS;
             const message = await complete(model, messages, deadline, allowTools);
             if (!allowTools || !message.tool_calls?.length) {
                 if (!message.content?.trim()) throw new Error('empty answer');
-                return message.content.trim();
+                return { text: message.content.trim(), usedData };
             }
             messages.push(message);
             for (const call of message.tool_calls) {
-                messages.push({
-                    role: 'tool',
-                    tool_call_id: call.id,
-                    content: JSON.stringify(runTool(call.function?.name, call.function?.arguments))
-                });
+                const result = runTool(call.function?.name, call.function?.arguments);
+                if (!result.error) usedData = true;
+                messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
             }
         }
     }
 
     return {
-        /** Answers a question, moving to the next model whenever one fails. */
+        /** Answers with { text, usedData }, moving to the next model whenever one fails. */
         async chat(query) {
             const deadline = Date.now() + totalTimeoutMs;
             for (const model of await getModels()) {

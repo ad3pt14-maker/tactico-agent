@@ -1,52 +1,52 @@
-import { searchPlayerByName, searchPlayersByTags } from './mock_database.js';
+import { playerStore } from './players.js';
+
+const tool = (name, description, properties, required = []) => ({
+    type: 'function',
+    function: { name, description, parameters: { type: 'object', properties, required } }
+});
+const number = description => ({ type: 'number', description });
+const string = description => ({ type: 'string', description });
 
 export const TOOLS = [
-    {
-        type: 'function',
-        function: {
-            name: 'get_player_stats',
-            description: 'Get stats, market value and contract info for one football player. Call it once per player when comparing.',
-            parameters: {
-                type: 'object',
-                properties: {
-                    name: { type: 'string', description: "The player's name, e.g. 'Lamine Yamal'" }
-                },
-                required: ['name']
-            }
-        }
-    },
-    {
-        type: 'function',
-        function: {
-            name: 'scout_players',
-            description: 'Find players matching criteria or tags.',
-            parameters: {
-                type: 'object',
-                properties: {
-                    tags: { type: 'string', description: "Comma-separated tags, positions or clubs, e.g. 'striker, wonderkid'" }
-                },
-                required: ['tags']
-            }
-        }
-    }
+    tool('get_player', 'Get everything known about one player.', {
+        name: string("The player's name, e.g. 'Lamine Yamal'")
+    }, ['name']),
+    tool('search_players', 'Find players who meet every condition given. Leave out conditions the user did not ask for.', {
+        position: string("e.g. 'striker', 'left winger', 'midfielder', or 'forward' for strikers and wingers"),
+        min_age: number('Youngest age'),
+        max_age: number('Oldest age'),
+        min_market_value_m: number('Lowest market value in millions of euros'),
+        max_market_value_m: number('Highest market value in millions of euros'),
+        club: string('Club name'),
+        nationality: string("Country, e.g. 'Spain'"),
+        styles: {
+            type: 'array',
+            description: 'Playing styles the player must all have',
+            items: { type: 'string', enum: playerStore.styles }
+        },
+        sort_by: { type: 'string', enum: playerStore.statNames, description: 'Put the highest first for this stat' },
+        limit: number('How many players to return, 1 to 10. Default 5')
+    }),
+    tool('compare_players', 'Compare two to four players side by side, with who leads each stat.', {
+        names: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 4 }
+    }, ['names'])
 ];
+
+const HANDLERS = {
+    get_player: args => playerStore.find(args.name),
+    search_players: args => playerStore.search(args),
+    compare_players: args => playerStore.compare(args.names)
+};
 
 /** Runs one tool call. Bad input comes back as an error the model can read, never as a crash. */
 export function runTool(name, rawArgs) {
+    if (!Object.hasOwn(HANDLERS, name)) return { error: `Unknown tool "${name}".` };
     let args;
     try {
         args = JSON.parse(rawArgs || '{}');
     } catch {
         return { error: 'Arguments were not valid JSON.' };
     }
-
-    if (name === 'get_player_stats') {
-        if (typeof args?.name !== 'string' || !args.name.trim()) return { error: 'name is required.' };
-        return searchPlayerByName(args.name) ?? { error: `No player called "${args.name}" in the database.` };
-    }
-    if (name === 'scout_players') {
-        if (typeof args?.tags !== 'string' || !args.tags.trim()) return { error: 'tags is required.' };
-        return { players: searchPlayersByTags(args.tags).slice(0, 5) };
-    }
-    return { error: `Unknown tool "${name}".` };
+    if (typeof args !== 'object' || args === null) return { error: 'Arguments must be an object.' };
+    return HANDLERS[name](args);
 }

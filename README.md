@@ -32,4 +32,7 @@ npm test
 | `services/openrouter.js` | Talks to the AI and falls back when a model fails |
 | `services/models.js` | Picks free models that still exist |
 | `services/tools.js` | The player lookups the AI can make |
+| `services/players.js` | Name matching, filters and comparisons |
+| `data/players.json` | The players and where their numbers come from |
+| `index.js` | Tactico in the terminal: `node index.js "compare Salah and Saka"` |
 | `docs/` | The web page, also served by GitHub Pages |

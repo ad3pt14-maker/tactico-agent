@@ -1,39 +1,34 @@
-// Simulate live data updates to show "performance insight" capabilities
+/* --- Data cards: filled from the same data the chat uses --- */
+async function loadOverview() {
+    const show = (id, text) => { document.getElementById(id).textContent = text; };
+    try {
+        const response = await fetch(`${window.API_BASE_URL}/api/overview`);
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        const { source, playerCount, spotlight } = await response.json();
 
-const totalMatchesElement = document.getElementById('total-matches');
-const currentMatchElement = document.getElementById('current-match');
+        show('player-count', playerCount.toLocaleString());
+        show('data-source', `${source.name}. ${source.note}`);
+        if (source.sample) document.getElementById('sample-badge').hidden = false;
 
-let totalMatches = 12450;
-const potentialMatches = [
-    "Man City vs Liverpool (2024-02-04)",
-    "Real Madrid vs Barcelona (2023-10-28)",
-    "Bayern vs Dortmund (2023-11-04)",
-    "Inter vs Milan (2023-09-16)",
-    "Chelsea vs Arsenal (2023-10-21)",
-    "PSG vs Marseille (2023-09-24)"
-];
-
-function simulateEngine() {
-    // 1. Simulate finding a new match
-    const randomMatch = potentialMatches[Math.floor(Math.random() * potentialMatches.length)];
-    currentMatchElement.innerText = `Analyzing: ${randomMatch}...`;
-
-    // 2. Simulate processing completion after a short delay
-    setTimeout(() => {
-        totalMatches++;
-        totalMatchesElement.innerText = totalMatches.toLocaleString();
-
-        // Flash effect
-        totalMatchesElement.style.color = '#fff';
-        setTimeout(() => totalMatchesElement.style.color = '', 300);
-
-    }, 1500); // Process finishes 1.5s after starting
+        if (spotlight) {
+            show('spotlight-name', spotlight.name);
+            const facts = [spotlight.nationality, spotlight.age && `${spotlight.age} yo`, spotlight.club].filter(Boolean);
+            document.getElementById('spotlight-meta').replaceChildren(...facts.map(fact => {
+                const pill = document.createElement('span');
+                pill.className = 'pill';
+                pill.textContent = fact;
+                return pill;
+            }));
+            show('spotlight-xg', spotlight.stats.xg_per_90 ?? '–');
+            show('spotlight-xa', spotlight.stats.xa_per_90 ?? '–');
+            document.getElementById('spotlight-card').hidden = false;
+        }
+    } catch (error) {
+        console.error('Overview error:', error);
+        show('data-source', "Couldn't load the data details.");
+    }
 }
-
-// Run every 4 seconds
-setInterval(simulateEngine, 4000);
-
-console.log("Tactico AI Engine: Enhanced Mode Online");
+loadOverview();
 
 /* --- Chat Demo Logic --- */
 const inputField = document.getElementById('agent-input');

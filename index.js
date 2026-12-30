@@ -1,40 +1,37 @@
-import { TacticoAgent } from './agent.js';
-import readline from 'readline';
+/** Tactico in the terminal: `node index.js "compare Salah and Saka"`, or no question for a chat. */
+import 'dotenv/config';
+import readline from 'readline/promises';
+import { createAgent, AgentError } from './services/openrouter.js';
+import { playerStore } from './services/players.js';
 
-const agent = new TacticoAgent();
+const agent = createAgent({ apiKey: process.env.OPENROUTER_API_KEY });
 
-// Method 1: CLI Argument Mode (for quick testing)
-// Example: node index.js "stats for yamal"
-const args = process.argv.slice(2);
-if (args.length > 0) {
-    const query = args.join(" ");
-    (async () => {
-        const response = await agent.process(query);
-        console.log(response);
-        process.exit(0);
-    })();
+async function answer(question) {
+    try {
+        const { text, usedData } = await agent.chat(question);
+        console.log(`\n${text}`);
+        if (usedData) console.log(`\nSource: ${playerStore.source.name}. ${playerStore.source.note}`);
+        console.log();
+    } catch (error) {
+        if (!(error instanceof AgentError)) throw error;
+        console.error(`\n${error.message}\n`);
+        process.exitCode = 1;
+    }
+}
+
+const question = process.argv.slice(2).join(' ').trim();
+if (question) {
+    await answer(question);
 } else {
-    // Method 2: Interactive Mode
-    const rl = readline.createInterface({
-        input: process.stdin,
-        output: process.stdout
-    });
-
-    console.log("⚽ TACTICO V1.0 INITIALIZED. Ask me about players...");
-    console.log("Type 'exit' to quit.\n");
-
-    const ask = () => {
-        rl.question('user> ', async (query) => {
-            if (query.toLowerCase() === 'exit') {
-                rl.close();
-                return;
-            }
-
-            const response = await agent.process(query);
-            console.log(response);
-            ask();
-        });
-    };
-
-    ask();
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    console.log("Ask Tactico about players. Type 'exit' to quit.\n");
+    rl.setPrompt('you> ');
+    rl.prompt();
+    for await (const line of rl) {
+        const text = line.trim();
+        if (text.toLowerCase() === 'exit') break;
+        if (text) await answer(text);
+        rl.prompt();
+    }
+    rl.close();
 }

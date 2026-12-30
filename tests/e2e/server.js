@@ -4,8 +4,8 @@ import { AgentError } from '../../services/openrouter.js';
 const agent = {
     async chat(query) {
         if (query === 'busy') throw new AgentError('The AI is busy right now. Please try again in a minute.');
-        if (query === 'inject') return '<img src=x onerror="window.hacked=true"> **done**';
-        return `**Answer** to: ${query}`;
+        if (query === 'inject') return { text: '<img src=x onerror="window.hacked=true"> **done**', usedData: false };
+        return { text: `**Answer** to: ${query}`, usedData: true };
     }
 };
 

@@ -4,7 +4,7 @@ import { createApp } from '../../app.js';
 import { AgentError } from '../../services/openrouter.js';
 
 async function withApp(t, options) {
-    const server = createApp({ agent: { chat: async q => `echo ${q}` }, ...options }).listen(0);
+    const server = createApp({ agent: { chat: async q => ({ text: `echo ${q}`, usedData: q === 'data' }) }, ...options }).listen(0);
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => server.close());
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -22,7 +22,7 @@ test('answers a question', async t => {
     const { ask } = await withApp(t);
     const res = await ask({ query: ' hi ' });
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { response: 'echo hi' });
+    assert.deepEqual(await res.json(), { response: 'echo hi', source: null });
 });
 
 test('rejects empty, non-text, oversized and malformed questions', async t => {
@@ -77,4 +77,17 @@ test('only lets the project pages call it from another site', async t => {
     const bad = await ask({ query: 'a' }, { Origin: 'https://evil.example' });
     assert.equal(good.headers.get('access-control-allow-origin'), 'https://ad3pt14-maker.github.io');
     assert.equal(bad.headers.get('access-control-allow-origin'), null);
+});
+
+test('names the source when an answer used the data', async t => {
+    const { ask } = await withApp(t);
+    assert.ok((await (await ask({ query: 'data' })).json()).source.name);
+});
+
+test('describes the data for the landing page', async t => {
+    const { base } = await withApp(t);
+    const overview = await (await fetch(`${base}/api/overview`)).json();
+    assert.ok(overview.playerCount > 0);
+    assert.ok(overview.source.name);
+    assert.equal(overview.spotlight.name, 'Lamine Yamal');
 });
